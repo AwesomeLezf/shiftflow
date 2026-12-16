@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -39,20 +40,22 @@ class HandleInertiaRequests extends Middleware
         $workspaces = [];
 
         if ($user !== null && $user->employeeProfile?->is_active !== false) {
-            $workspaces[] = ['key' => 'personal', 'label' => 'My workspace', 'href' => route('dashboard', absolute: false)];
+            $workspaces[] = ['key' => 'personal', 'label' => __('My workspace'), 'href' => route('dashboard', absolute: false)];
 
             if ($user->can('view-team-workspace')) {
-                $workspaces[] = ['key' => 'team', 'label' => 'Team workspace', 'href' => route('team.workspace', absolute: false)];
+                $workspaces[] = ['key' => 'team', 'label' => __('Team workspace'), 'href' => route('team.workspace', absolute: false)];
             }
 
             if ($user->can('view-administration')) {
-                $workspaces[] = ['key' => 'administration', 'label' => 'Administration', 'href' => route('administration.workspace', absolute: false)];
+                $workspaces[] = ['key' => 'administration', 'label' => __('Administration'), 'href' => route('administration.workspace', absolute: false)];
             }
         }
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => app()->getLocale(),
+            'translations' => fn () => (object) Lang::getLoader()->load(app()->getLocale(), '*', '*'),
             'auth' => [
                 'user' => $user,
                 'workspaces' => $workspaces,

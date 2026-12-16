@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\LanguagePreferenceController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
+Route::post('language', [LanguagePreferenceController::class, 'update'])->name('language.update');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [WorkspaceController::class, 'personal'])->name('dashboard');
