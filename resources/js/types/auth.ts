@@ -14,6 +14,25 @@ export type User = {
 
 export type Auth = {
     user: User;
+    workspaces: WorkspaceLink[];
+};
+
+export type EmployeeRole = 'employee' | 'team_manager' | 'administrator';
+
+export type Workspace = 'personal' | 'team' | 'administration';
+
+export type WorkspaceLink = {
+    key: Workspace;
+    label: string;
+    href: string;
+};
+
+export type EmployeeProfile = {
+    role: EmployeeRole;
+    organization: {
+        name: string;
+        timezone: string;
+    };
 };
 
 /* @chisel-passkeys */

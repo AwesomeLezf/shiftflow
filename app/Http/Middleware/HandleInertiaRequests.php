@@ -35,11 +35,27 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $workspaces = [];
+
+        if ($user !== null && $user->employeeProfile?->is_active !== false) {
+            $workspaces[] = ['key' => 'personal', 'label' => 'My workspace', 'href' => route('dashboard', absolute: false)];
+
+            if ($user->can('view-team-workspace')) {
+                $workspaces[] = ['key' => 'team', 'label' => 'Team workspace', 'href' => route('team.workspace', absolute: false)];
+            }
+
+            if ($user->can('view-administration')) {
+                $workspaces[] = ['key' => 'administration', 'label' => 'Administration', 'href' => route('administration.workspace', absolute: false)];
+            }
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                'workspaces' => $workspaces,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
