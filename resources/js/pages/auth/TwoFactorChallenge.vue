@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLocale } from '@/composables/useLocale';
 import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
 import { computed, ref, watchEffect } from 'vue';
 import InputError from '@/components/InputError.vue';
@@ -45,10 +46,11 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
     clearErrors();
     code.value = '';
 };
+const { t } = useLocale();
 </script>
 
 <template>
-    <Head title="Two-factor authentication" />
+    <Head :title="t('Two-factor authentication')" />
 
     <div class="space-y-6">
         <template v-if="!showRecoveryInput">
@@ -83,7 +85,7 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                     <InputError :message="errors.code" />
                 </div>
                 <Button type="submit" class="w-full" :disabled="processing"
-                    >Continue</Button
+                    >{{ t('Continue') }}</Button
                 >
                 <div class="text-center text-sm text-muted-foreground">
                     <span>or you can </span>
@@ -92,7 +94,7 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                         class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                         @click="() => toggleRecoveryMode(clearErrors)"
                     >
-                        {{ authConfigContent.buttonText }}
+                        {{ t(authConfigContent.buttonText) }}
                     </button>
                 </div>
             </Form>
@@ -108,13 +110,13 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                 <Input
                     name="recovery_code"
                     type="text"
-                    placeholder="Enter recovery code"
+                    :placeholder="t('Enter recovery code')"
                     v-focus
                     required
                 />
                 <InputError :message="errors.recovery_code" />
                 <Button type="submit" class="w-full" :disabled="processing"
-                    >Continue</Button
+                    >{{ t('Continue') }}</Button
                 >
 
                 <div class="text-center text-sm text-muted-foreground">
@@ -124,7 +126,7 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                         class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                         @click="() => toggleRecoveryMode(clearErrors)"
                     >
-                        {{ authConfigContent.buttonText }}
+                        {{ t(authConfigContent.buttonText) }}
                     </button>
                 </div>
             </Form>

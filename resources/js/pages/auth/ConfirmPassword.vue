@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLocale } from '@/composables/useLocale';
 import { Form, Head } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -21,10 +22,11 @@ defineOptions({
             'This is a secure area of the application. Please confirm your password before continuing.',
     },
 });
+const { t } = useLocale();
 </script>
 
 <template>
-    <Head title="Confirm password" />
+    <Head :title="t('Confirm password')" />
 
     <!-- @chisel-passkeys -->
     <PasskeyVerify
@@ -32,9 +34,9 @@ defineOptions({
             options: confirmOptions(),
             submit: confirmStore(),
         }"
-        label="Confirm with passkey"
-        loading-label="Confirming..."
-        separator="Or confirm with password"
+        :label="t('Confirm with passkey')"
+        :loading-label="t('Confirming...')"
+        :separator="t('Or confirm with password')"
     />
     <!-- @end-chisel-passkeys -->
 
@@ -45,7 +47,7 @@ defineOptions({
     >
         <div class="space-y-6">
             <div class="grid gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{{ t('Password') }}</Label>
                 <PasswordInput
                     id="password"
                     name="password"
@@ -65,7 +67,7 @@ defineOptions({
                     data-test="confirm-password-button"
                 >
                     <Spinner v-if="processing" />
-                    Confirm password
+                    {{ t('Confirm password') }}
                 </Button>
             </div>
         </div>

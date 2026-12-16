@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import { useLocale } from '@/composables/useLocale';
 import { home } from '@/routes';
 
 defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const { t } = useLocale();
 </script>
 
 <template>
@@ -15,6 +19,7 @@ defineProps<{
     >
         <div class="w-full max-w-sm">
             <div class="flex flex-col gap-8">
+                <LanguageSwitcher class="self-end" />
                 <div class="flex flex-col items-center gap-4">
                     <Link
                         :href="home()"
@@ -27,12 +32,12 @@ defineProps<{
                                 class="size-9 fill-current text-[var(--foreground)] dark:text-white"
                             />
                         </div>
-                        <span class="sr-only">{{ title }}</span>
+                        <span class="sr-only">{{ t(title ?? 'ShiftFlow') }}</span>
                     </Link>
                     <div class="space-y-2 text-center">
-                        <h1 class="text-xl font-medium">{{ title }}</h1>
+                        <h1 class="text-xl font-medium">{{ t(title ?? '') }}</h1>
                         <p class="text-center text-sm text-muted-foreground">
-                            {{ description }}
+                            {{ t(description ?? '') }}
                         </p>
                     </div>
                 </div>
