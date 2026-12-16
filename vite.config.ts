@@ -32,6 +32,13 @@ export default defineConfig({
         }),
     ]),
     server: {
+        ...(process.env.SHIFTFLOW_VITE_DOCKER === 'true'
+            ? {
+                  origin: 'http://localhost:5173',
+                  hmr: { host: 'localhost' },
+                  cors: { origin: 'http://localhost:8000' },
+              }
+            : {}),
         watch: {
             ignored: [
                 '**/.agents/**',
