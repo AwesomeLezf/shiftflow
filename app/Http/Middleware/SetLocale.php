@@ -16,7 +16,7 @@ class SetLocale
     {
         $cookie = $request->cookie(self::COOKIE);
         $guestLocale = is_string($cookie) ? Locale::tryFrom($cookie) : null;
-        $locale = $request->user()?->locale ?? $guestLocale ?? Locale::English;
+        $locale = $request->user()->locale ?? $guestLocale ?? Locale::English;
 
         App::setLocale($locale->value);
 
