@@ -2,20 +2,21 @@
 
 ShiftFlow is a web app for employee leave management. Administrators configure leave types, balances, and approvers. Employees preview and submit requests, and assigned approvers can approve or reject them with a comment.
 
-The first MVP milestone is complete through SF-07. The core workflow runs locally with seeded demo accounts for all three roles.
+The first MVP milestone is complete through SF-08. The core workflow runs locally with seeded demo accounts for all three roles.
 
 ## What works today
 
 - **Employee workspace** — preview the cost of a request in working days or hours, submit it, and track its status, balance impact, and decision history.
 - **Team workspace and approvals** — team managers can switch between their personal and team views. Assigned approvers get a queue of pending requests, regardless of their workspace role.
 - **Administration** — manage employees, teams, positions, locations, and contract types. Set the working week and annual opening balances. Each leave type can use its own balance, share another balance, or have no limit.
+- **Notifications** — get an in-app update and an email when a request is submitted, assigned for review, or decided.
 - **English and Polish** — English is the default. Each account saves its language preference.
 
 Laravel scopes each request to its organization and checks who can view or decide it. Preview and submission share the same calculation. Submission reserves the amount in the relevant annual balance. Approval records usage once, and rejection releases the reservation.
 
 ## Tech stack
 
-Laravel 13, PHP 8.4 in Docker, PostgreSQL 17, Vue 3, TypeScript, Inertia 3, Tailwind CSS 4, and shadcn/vue. Docker Compose runs Laravel, Vite, and PostgreSQL as separate services.
+Laravel 13, PHP 8.4 in Docker, PostgreSQL 17, Vue 3, TypeScript, Inertia 3, Tailwind CSS 4, and shadcn/vue. Docker Compose runs Laravel, Vite, PostgreSQL, and a queue worker as separate services.
 
 ## Run locally
 
@@ -45,6 +46,8 @@ Open [ShiftFlow at localhost:8000](http://localhost:8000). For later sessions, s
 
 The local seeder creates all three accounts with the password `password` on a fresh database.
 
+In-app notifications appear immediately. The queue worker writes local email messages to `storage/logs/laravel.log` with `MAIL_MAILER=log`.
+
 ## Try the leave workflow
 
 1. Sign in as the administrator. In **Administration → Leave setup**, create a leave type in days with its own balance. Give the demo employee 20 days for the current year, then assign the demo team manager as approver for that type.
@@ -62,7 +65,7 @@ Feature tests cover organization boundaries, shared and cross-year balances, ove
 
 ## Project docs
 
-- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including notifications, accrual policies, and holiday calendars.
+- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including accrual policies, holiday calendars, and multi-step approvals.
 - [Interactive UI mockups](docs/mockups/README.md) show the planned interface and use sample data.
 - [Commit conventions](AGENTS.md#commit-history)
 
