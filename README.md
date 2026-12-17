@@ -10,6 +10,7 @@ The first MVP milestone is complete through SF-08. The core workflow runs locall
 - **Team workspace and approvals** — team managers can switch between their personal and team views. Assigned approvers get a queue of pending requests, regardless of their workspace role.
 - **Administration** — manage employees, teams, positions, locations, and contract types. Set the working week and annual opening balances. Each leave type can use its own balance, share another balance, or have no limit.
 - **Notifications** — get an in-app update and an email when a request is submitted, assigned for review, or decided.
+- **Leave policies** — configure effective-dated accrual rules, preview annual or monthly grants, and record a calculation for review.
 - **English and Polish** — English is the default. Each account saves its language preference.
 
 Laravel scopes each request to its organization and checks who can view or decide it. Preview and submission share the same calculation. Submission reserves the amount in the relevant annual balance. Approval records usage once, and rejection releases the reservation.
@@ -65,7 +66,7 @@ Feature tests cover organization boundaries, shared and cross-year balances, ove
 
 ## Project docs
 
-- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including accrual policies, holiday calendars, and multi-step approvals.
+- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including automated accrual posting, holiday calendars, and multi-step approvals.
 - [Interactive UI mockups](docs/mockups/README.md) show the planned interface and use sample data.
 - [Commit conventions](AGENTS.md#commit-history)
 
