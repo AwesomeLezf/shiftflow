@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** @property LeaveRequestStatus $status */
-#[Fillable(['approver_profile_id', 'status'])]
+#[Fillable(['approver_profile_id', 'status', 'decided_by_user_id', 'comment', 'decided_at'])]
 class LeaveApprovalStep extends Model
 {
     /** @return BelongsTo<LeaveRequest, $this> */
@@ -23,8 +23,14 @@ class LeaveApprovalStep extends Model
         return $this->belongsTo(EmployeeProfile::class, 'approver_profile_id');
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function decidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by_user_id');
+    }
+
     protected function casts(): array
     {
-        return ['status' => LeaveRequestStatus::class];
+        return ['status' => LeaveRequestStatus::class, 'decided_at' => 'datetime'];
     }
 }

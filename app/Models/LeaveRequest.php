@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\LeaveRequestStatus;
 use App\Enums\LeaveUnit;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -42,6 +44,29 @@ class LeaveRequest extends Model
     public function approvalStep(): HasOne
     {
         return $this->hasOne(LeaveApprovalStep::class);
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function inOrganization(Builder $query, int $organizationId): void
+    {
+        $query->whereHas('employee', fn (Builder $employee) => $employee->where('organization_id', $organizationId));
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function assignedTo(Builder $query, EmployeeProfile $approver): void
+    {
+        $query->inOrganization($approver->organization_id)
+            ->whereHas('approvalStep', fn (Builder $step) => $step->where('approver_profile_id', $approver->id));
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function awaitingDecision(Builder $query): void
+    {
+        $query->where('status', LeaveRequestStatus::Pending)
+            ->whereHas('approvalStep', fn (Builder $step) => $step->where('status', LeaveRequestStatus::Pending));
     }
 
     protected function casts(): array

@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Enums\LeaveRequestStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 #[Fillable(['employee_profile_id', 'year', 'amount_hundredths'])]
 class LeaveBalance extends Model
@@ -35,6 +37,35 @@ class LeaveBalance extends Model
     {
         return $this->hasMany(LeaveReservation::class)
             ->whereHas('leaveRequest', fn (Builder $query) => $query->where('status', LeaveRequestStatus::Pending));
+    }
+
+    /** @return HasManyThrough<LeaveUsage, LeaveReservation, $this> */
+    public function usages(): HasManyThrough
+    {
+        return $this->hasManyThrough(LeaveUsage::class, LeaveReservation::class);
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function withAvailability(Builder $query): void
+    {
+        $query->withSum('pendingReservations as reserved_hundredths', 'amount_hundredths')
+            ->withSum('usages as used_hundredths', 'amount_hundredths');
+    }
+
+    public function reservedHundredths(): int
+    {
+        return (int) $this->getAttribute('reserved_hundredths');
+    }
+
+    public function usedHundredths(): int
+    {
+        return (int) $this->getAttribute('used_hundredths');
+    }
+
+    public function availableHundredths(): int
+    {
+        return $this->amount_hundredths - $this->reservedHundredths() - $this->usedHundredths();
     }
 
     protected function casts(): array
