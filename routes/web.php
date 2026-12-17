@@ -7,6 +7,7 @@ use App\Http\Controllers\Administration\OpeningBalanceController;
 use App\Http\Controllers\Administration\OrganizationSettingsController;
 use App\Http\Controllers\Administration\TeamController;
 use App\Http\Controllers\LanguagePreferenceController;
+use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('team', [WorkspaceController::class, 'team'])
         ->can('view-team-workspace')
         ->name('team.workspace');
+    Route::prefix('leave-requests')->name('leave-requests.')->group(function () {
+        Route::get('new', [LeaveRequestController::class, 'create'])->name('create');
+        Route::post('preview', [LeaveRequestController::class, 'preview'])->name('preview');
+        Route::post('/', [LeaveRequestController::class, 'store'])->name('store');
+    });
+
     Route::pattern('employee', '[0-9]+');
     Route::pattern('team', '[0-9]+');
 

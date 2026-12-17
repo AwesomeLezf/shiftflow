@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import LeaveOverviewCard from '@/components/leave/LeaveOverview.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
@@ -9,12 +10,14 @@ import { index as employees } from '@/routes/administration/employees';
 import { show as settings } from '@/routes/administration/settings';
 import { index as teams } from '@/routes/administration/teams';
 import type { EmployeeProfile, EmployeeRole, Workspace } from '@/types';
+import type { LeaveOverview } from '@/types/leave';
 
 const page = usePage();
 const { locale, t } = useLocale();
 
 defineProps<{
     workspace: Workspace;
+    leaveOverview: LeaveOverview | null;
     profile: EmployeeProfile | null;
     managedTeams: { id: number; name: string; members_count: number }[];
 }>();
@@ -143,5 +146,6 @@ defineOptions({
                 )
             }}
         </p>
+        <LeaveOverviewCard v-if="leaveOverview" :overview="leaveOverview" />
     </section>
 </template>

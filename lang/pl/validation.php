@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'after_or_equal' => 'Pole :attribute musi zawierać datę równą :date lub późniejszą.',
     'array' => 'Pole :attribute musi zawierać listę.',
     'between' => [
         'numeric' => 'Pole :attribute musi mieć wartość od :min do :max.',
@@ -16,6 +17,7 @@ return [
     'integer' => 'Pole :attribute musi zawierać liczbę całkowitą.',
     'lowercase' => 'Pole :attribute musi zawierać małe litery.',
     'min' => [
+        'numeric' => 'Pole :attribute musi mieć wartość co najmniej :min.',
         'string' => 'Pole :attribute musi zawierać co najmniej :min znaków.',
         'array' => 'Pole :attribute musi zawierać co najmniej :min elementów.',
     ],
@@ -67,5 +69,8 @@ return [
         'working_days' => 'dni robocze',
         'working_days.*' => 'dzień roboczy',
         'minutes_per_workday' => 'minuty w dniu roboczym',
+        'starts_on' => 'data rozpoczęcia',
+        'ends_on' => 'data zakończenia',
+        'minutes_per_day' => 'minuty nieobecności w dniu roboczym',
     ],
 ];

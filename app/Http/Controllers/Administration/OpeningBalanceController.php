@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -77,6 +78,12 @@ class OpeningBalanceController
             $previous = $record->exists ? $record->amount_hundredths : null;
 
             if ($previous !== $amount) {
+                if ($record->exists && $amount < (int) $record->pendingReservations()->sum('amount_hundredths')) {
+                    throw ValidationException::withMessages([
+                        'amount' => __('The opening balance cannot be lower than the amount already reserved.'),
+                    ]);
+                }
+
                 $record->fill(['amount_hundredths' => $amount])->save();
                 $record->openingChanges()->create([
                     'actor_user_id' => $actor->id,
