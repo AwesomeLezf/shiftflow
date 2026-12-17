@@ -1,11 +1,71 @@
 # ShiftFlow
 
-ShiftFlow is a web app for employee leave and team approvals, built with Laravel, Vue, Inertia, Tailwind CSS and shadcn/vue.
+ShiftFlow is a web app for employee leave management. Administrators configure leave types, balances, and approvers. Employees preview and submit requests, and assigned approvers can approve or reject them with a comment.
 
-## Local development
+The first MVP milestone is complete through SF-07. The core workflow runs locally with seeded demo accounts for all three roles.
 
-Start Docker Desktop. In an initialized checkout, run `docker compose up -d --wait` and open [ShiftFlow locally](http://localhost:8000).
+## What works today
 
-- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md)
-- [Interactive mockups](docs/mockups/README.md)
+- **Employee workspace** — preview the cost of a request in working days or hours, submit it, and track its status, balance impact, and decision history.
+- **Team workspace and approvals** — team managers can switch between their personal and team views. Assigned approvers get a queue of pending requests, regardless of their workspace role.
+- **Administration** — manage employees, teams, positions, locations, and contract types. Set the working week and annual opening balances. Each leave type can use its own balance, share another balance, or have no limit.
+- **English and Polish** — English is the default. Each account saves its language preference.
+
+Laravel scopes each request to its organization and checks who can view or decide it. Preview and submission share the same calculation. Submission reserves the amount in the relevant annual balance. Approval records usage once, and rejection releases the reservation.
+
+## Tech stack
+
+Laravel 13, PHP 8.4 in Docker, PostgreSQL 17, Vue 3, TypeScript, Inertia 3, Tailwind CSS 4, and shadcn/vue. Docker Compose runs Laravel, Vite, and PostgreSQL as separate services.
+
+## Run locally
+
+Start Docker with the Compose plugin. On a fresh checkout, run:
+
+```bash
+git clone https://github.com/AwesomeLezf/shiftflow.git
+cd shiftflow
+cp .env.example .env
+docker compose build app
+docker compose run --rm --no-deps app composer install --no-scripts
+docker compose run --rm --no-deps app php artisan package:discover
+docker compose run --rm --no-deps app php artisan key:generate
+docker compose run --rm --no-deps app npm ci
+docker compose up -d --wait db
+docker compose run --rm --no-deps app php artisan migrate --seed
+docker compose up -d --wait
+```
+
+Open [ShiftFlow at localhost:8000](http://localhost:8000). For later sessions, start the services with `docker compose up -d --wait`. PostgreSQL keeps its data in a named volume.
+
+| Demo role | Email |
+| --- | --- |
+| Administrator | `admin@example.com` |
+| Team manager | `manager@example.com` |
+| Employee | `test@example.com` |
+
+The local seeder creates all three accounts with the password `password` on a fresh database.
+
+## Try the leave workflow
+
+1. Sign in as the administrator. In **Administration → Leave setup**, create a leave type in days with its own balance. Give the demo employee 20 days for the current year, then assign the demo team manager as approver for that type.
+2. Sign in as the employee. In **My workspace → New request**, choose the type, enter a weekday date range within that year, preview the deduction, and submit the request.
+3. Sign in as the team manager. In **Approvals**, open the request and approve or reject it. The employee can see the outcome and any comment under **My requests**.
+
+## Tests
+
+```bash
+docker compose exec app php artisan test
+docker compose exec vite npm run types:check
+```
+
+Feature tests cover organization boundaries, shared and cross-year balances, overlapping requests, and repeat approval attempts.
+
+## Project docs
+
+- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including notifications, accrual policies, and holiday calendars.
+- [Interactive UI mockups](docs/mockups/README.md) show the planned interface and use sample data.
 - [Commit conventions](AGENTS.md#commit-history)
+
+## License
+
+[MIT](LICENSE)
