@@ -34,6 +34,12 @@ class LeaveType extends Model
         return $this->hasMany(LeaveBalance::class);
     }
 
+    /** @return HasMany<LeavePolicy, $this> */
+    public function policies(): HasMany
+    {
+        return $this->hasMany(LeavePolicy::class);
+    }
+
     public function balancePool(): ?self
     {
         return match ($this->balance_mode) {

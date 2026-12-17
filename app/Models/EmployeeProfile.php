@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property EmployeeRole $role
  * @property bool $is_active
  */
-#[Fillable(['organization_id', 'role', 'is_active', 'position_id', 'location_id', 'contract_type_id', 'hired_on'])]
+#[Fillable(['organization_id', 'role', 'is_active', 'position_id', 'location_id', 'contract_type_id', 'hired_on', 'work_percentage'])]
 class EmployeeProfile extends Model
 {
     /** @return BelongsTo<Organization, $this> */
@@ -81,6 +81,7 @@ class EmployeeProfile extends Model
         return [
             'role' => EmployeeRole::class,
             'is_active' => 'boolean',
+            'work_percentage' => 'integer',
         ];
     }
 }
