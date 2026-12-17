@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, usePoll } from '@inertiajs/vue3';
 import RequestList from '@/components/leave/RequestList.vue';
 import { useLocale } from '@/composables/useLocale';
 import type { LeaveRequestListItem, Paginated } from '@/types/leave';
 
 defineProps<{ requests: Paginated<LeaveRequestListItem> }>();
 const { t } = useLocale();
+usePoll(15000, { only: ['requests', 'unreadNotifications'] });
 </script>
 
 <template>

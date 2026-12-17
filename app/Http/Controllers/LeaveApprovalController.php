@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\LeaveRequestStatus;
+use App\Leave\LeaveNotifications;
 use App\Models\LeaveRequest;
 use App\Models\Organization;
 use Illuminate\Http\RedirectResponse;
@@ -27,13 +28,13 @@ class LeaveApprovalController extends Controller
         ]);
     }
 
-    public function decide(Request $request, int $leaveRequest): RedirectResponse
+    public function decide(Request $request, int $leaveRequest, LeaveNotifications $notifications): RedirectResponse
     {
         $user = $request->user();
         $profile = $user->employeeProfile;
         abort_unless($profile?->is_active === true, 403);
 
-        DB::transaction(function () use ($profile, $user, $request, $leaveRequest): void {
+        DB::transaction(function () use ($profile, $user, $request, $leaveRequest, $notifications): void {
             $organization = Organization::query()->lockForUpdate()->findOrFail($profile->organization_id);
             $approver = $organization->employeeProfiles()->find($profile->id);
             abort_unless($approver?->is_active === true, 403);
@@ -68,6 +69,7 @@ class LeaveApprovalController extends Controller
                 'decided_at' => Date::now(),
             ]);
             $leave->update(['status' => $status]);
+            $notifications->decided($leave);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Approval decision saved.')]);

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import NotificationLink from '@/components/NotificationLink.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
 
@@ -24,6 +25,9 @@ withDefaults(
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
         </div>
-        <LanguageSwitcher class="ml-auto" />
+        <div class="ml-auto flex items-center gap-2">
+            <NotificationLink />
+            <LanguageSwitcher />
+        </div>
     </header>
 </template>

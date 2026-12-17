@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
 import LeaveOverviewCard from '@/components/leave/LeaveOverview.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
+import { show as requestDetails } from '@/routes/leave-requests';
 import { index as approvals } from '@/routes/approvals';
 import { index as catalog } from '@/routes/administration/catalog';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
@@ -14,6 +16,16 @@ import type { EmployeeProfile, EmployeeRole, Workspace } from '@/types';
 import type { LeaveOverview } from '@/types/leave';
 
 const page = usePage();
+const submittedRequestId = ref<number | null>(null);
+watch(
+    () => page.flash?.submittedLeaveRequest?.id,
+    (id) => {
+        if (id !== undefined) {
+            submittedRequestId.value = id;
+        }
+    },
+    { immediate: true },
+);
 const { locale, t } = useLocale();
 
 defineProps<{
@@ -165,6 +177,19 @@ defineOptions({
                 )
             }}
         </p>
+        <div
+            v-if="workspace === 'personal' && submittedRequestId !== null"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
+        >
+            <p role="status">
+                {{ t('Leave request submitted for approval.') }}
+            </p>
+            <Button as-child variant="outline" size="sm"
+                ><Link :href="requestDetails(submittedRequestId)">{{
+                    t('View request')
+                }}</Link></Button
+            >
+        </div>
         <LeaveOverviewCard v-if="leaveOverview" :overview="leaveOverview" />
     </section>
 </template>

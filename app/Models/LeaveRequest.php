@@ -63,6 +63,16 @@ class LeaveRequest extends Model
 
     /** @param Builder<self> $query */
     #[Scope]
+    protected function visibleTo(Builder $query, EmployeeProfile $profile): void
+    {
+        $query->inOrganization($profile->organization_id)
+            ->where(fn (Builder $leave) => $leave
+                ->where('employee_profile_id', $profile->id)
+                ->orWhereHas('approvalStep', fn (Builder $step) => $step->where('approver_profile_id', $profile->id)));
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
     protected function awaitingDecision(Builder $query): void
     {
         $query->where('status', LeaveRequestStatus::Pending)

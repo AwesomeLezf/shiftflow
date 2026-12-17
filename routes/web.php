@@ -9,6 +9,7 @@ use App\Http\Controllers\Administration\TeamController;
 use App\Http\Controllers\LanguagePreferenceController;
 use App\Http\Controllers\LeaveApprovalController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('approvals', [LeaveApprovalController::class, 'index'])->can('view-approvals')->name('approvals.index');
     Route::patch('approvals/{leaveRequest}', [LeaveApprovalController::class, 'decide'])->whereNumber('leaveRequest')->name('approvals.decide');
+
+    Route::get('notifications', [NotificationInboxController::class, 'index'])->name('notifications.index');
+    Route::patch('notifications/{notification}', [NotificationInboxController::class, 'read'])
+        ->whereUuid('notification')->name('notifications.read');
 
     Route::pattern('employee', '[0-9]+');
     Route::pattern('team', '[0-9]+');

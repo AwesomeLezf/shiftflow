@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\LeaveRequestStatus;
 use App\Http\Requests\LeaveRequestInput;
+use App\Leave\LeaveNotifications;
 use App\Leave\LeaveRequestCalculator;
 use App\Models\EmployeeProfile;
 use App\Models\LeaveRequest;
@@ -33,7 +34,7 @@ class LeaveRequestController extends Controller
         $profile = $request->user()->employeeProfile;
         abort_unless($profile?->is_active === true, 403);
 
-        $leave = LeaveRequest::query()->inOrganization($profile->organization_id)
+        $leave = LeaveRequest::query()->visibleTo($profile)
             ->with(['employee:id,user_id', 'employee.user:id,name', 'leaveType:id,name', 'approvalStep'])
             ->findOrFail($leaveRequest);
 
@@ -42,7 +43,6 @@ class LeaveRequestController extends Controller
         $isApprover = $step?->approver_profile_id === $profile->id;
         $canDecide = ! $isOwner && $isApprover
             && $leave->status === LeaveRequestStatus::Pending && $step->status === LeaveRequestStatus::Pending;
-        abort_unless($isOwner || $isApprover, 404);
 
         $leave->loadMissing([
             'approvalStep.approver:id,user_id',
@@ -77,11 +77,11 @@ class LeaveRequestController extends Controller
         return response()->json($result['summary']);
     }
 
-    public function store(LeaveRequestInput $request, LeaveRequestCalculator $calculator): RedirectResponse
+    public function store(LeaveRequestInput $request, LeaveRequestCalculator $calculator, LeaveNotifications $notifications): RedirectResponse
     {
         $profile = $request->user()->employeeProfile;
 
-        DB::transaction(function () use ($profile, $request, $calculator): void {
+        $leave = DB::transaction(function () use ($profile, $request, $calculator, $notifications): LeaveRequest {
             Organization::query()->lockForUpdate()->findOrFail($profile->organization_id);
             $employee = EmployeeProfile::query()->find($profile->id);
             abort_unless($employee?->is_active === true, 403);
@@ -107,9 +107,12 @@ class LeaveRequestController extends Controller
                 'approver_profile_id' => $result['approver_profile_id'],
                 'status' => LeaveRequestStatus::Pending,
             ]);
+            $notifications->submitted($leave);
+
+            return $leave;
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Leave request submitted for approval.')]);
+        Inertia::flash('submittedLeaveRequest', ['id' => $leave->id]);
 
         return to_route('dashboard');
     }

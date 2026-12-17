@@ -17,12 +17,17 @@ declare module 'vite/client' {
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
+        flashDataType: {
+            submittedLeaveRequest?: { id: number };
+            [key: string]: unknown;
+        };
         sharedPageProps: {
             name: string;
             auth: Auth;
             locale: Locale;
             translations: Record<string, string>;
             sidebarOpen: boolean;
+            unreadNotifications: number | null;
             [key: string]: unknown;
         };
     }

@@ -264,5 +264,12 @@
     "Reject request": "Odrzuć wniosek",
     "This request has already been decided.": "Ten wniosek został już rozpatrzony.",
     "Approval decision saved.": "Zapisano decyzję.",
-    "The opening balance cannot be lower than the total reserved and used.": "Saldo początkowe nie może być niższe od sumy rezerwacji i wykorzystania."
+    "The opening balance cannot be lower than the total reserved and used.": "Saldo początkowe nie może być niższe od sumy rezerwacji i wykorzystania.",
+    "Notifications": "Powiadomienia",
+    "Unread": "Nieprzeczytane",
+    "View request": "Zobacz wniosek",
+    "Mark as read": "Oznacz jako przeczytane",
+    "You have no notifications yet.": "Nie masz jeszcze powiadomień.",
+    "Notification pages": "Strony powiadomień",
+    "Leave request update": "Aktualizacja wniosku o nieobecność"
 }

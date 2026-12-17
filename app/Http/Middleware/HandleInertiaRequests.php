@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Notifications\LeaveRequestNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
@@ -61,6 +62,9 @@ class HandleInertiaRequests extends Middleware
                 'workspaces' => $workspaces,
                 'canViewApprovals' => fn () => $user?->can('view-approvals') ?? false,
             ],
+            'unreadNotifications' => fn () => $user?->employeeProfile?->is_active === true
+                ? $user->unreadNotifications()->where('type', LeaveRequestNotification::DATABASE_TYPE)->count()
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
