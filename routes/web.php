@@ -10,6 +10,7 @@ use App\Http\Controllers\Administration\OrganizationSettingsController;
 use App\Http\Controllers\Administration\TeamController;
 use App\Http\Controllers\LanguagePreferenceController;
 use App\Http\Controllers\LeaveApprovalController;
+use App\Http\Controllers\LeaveBalanceController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\WorkspaceController;
@@ -30,6 +31,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [LeaveRequestController::class, 'store'])->name('store');
         Route::get('{leaveRequest}', [LeaveRequestController::class, 'show'])->whereNumber('leaveRequest')->name('show');
     });
+    Route::get('balances', [LeaveBalanceController::class, 'index'])->name('balances.index');
+    Route::get('balances/{balance}', [LeaveBalanceController::class, 'show'])->whereNumber('balance')->name('balances.show');
     Route::get('approvals', [LeaveApprovalController::class, 'index'])->can('view-approvals')->name('approvals.index');
     Route::patch('approvals/{leaveRequest}', [LeaveApprovalController::class, 'decide'])->whereNumber('leaveRequest')->name('approvals.decide');
 
@@ -62,6 +65,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
         Route::post('leave-types', [LeaveTypeController::class, 'store'])->name('leave-types.store');
         Route::patch('leave-types/{leaveType}', [LeaveTypeController::class, 'update'])->whereNumber('leaveType')->name('leave-types.update');
+
+        Route::get('balances', [LeaveBalanceController::class, 'adminIndex'])->name('balances.index');
+        Route::get('balances/{balance}', [LeaveBalanceController::class, 'adminShow'])->whereNumber('balance')->name('balances.show');
+        Route::post('balances/{balance}/adjustments', [LeaveBalanceController::class, 'adjust'])->whereNumber('balance')->name('balances.adjust');
 
         Route::get('opening-balances', [OpeningBalanceController::class, 'index'])->name('opening-balances.index');
         Route::post('opening-balances', [OpeningBalanceController::class, 'store'])->name('opening-balances.store');

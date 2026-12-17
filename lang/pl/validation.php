@@ -37,6 +37,7 @@ return [
     'required' => 'Uzupełnij pole :attribute.',
     'string' => 'Pole :attribute musi zawierać tekst.',
     'timezone' => 'Wybierz prawidłową strefę czasową.',
+    'uuid' => 'Pole :attribute musi zawierać poprawny identyfikator.',
     'unique' => 'Wartość pola :attribute jest już zajęta.',
     'attributes' => [
         'email' => 'adres e-mail',
@@ -82,6 +83,9 @@ return [
         'carryover_limit' => 'limit przeniesienia',
         'as_of' => 'data podglądu',
         'fingerprint' => 'podgląd naliczania',
+        'direction' => 'kierunek korekty',
+        'amount' => 'wartość',
+        'operation_id' => 'identyfikator korekty',
         'starts_on' => 'data rozpoczęcia',
         'ends_on' => 'data zakończenia',
         'minutes_per_day' => 'minuty nieobecności w dniu roboczym',

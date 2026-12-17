@@ -101,3 +101,39 @@ export type LeaveRequestDetails = LeaveRequestListItem & {
         usage: { amount_hundredths: number } | null;
     }[];
 };
+
+export type BalanceSummary = {
+    id: number;
+    year: number;
+    employee_id: number;
+    employee_name: string;
+    pool_name: string;
+    unit: LeaveUnit;
+    opening_hundredths: number;
+    movements_hundredths: number;
+    reserved_hundredths: number;
+    used_hundredths: number;
+    available_hundredths: number;
+};
+
+export const balanceEventLabels = {
+    opening: 'Opening balance',
+    accrual: 'Accrual',
+    carryover_in: 'Carryover received',
+    carryover_out: 'Carryover transferred',
+    adjustment: 'Manual adjustment',
+    reservation: 'Reserved',
+    release: 'Reservation released',
+    usage: 'Used',
+};
+
+export type BalanceHistoryEntry = {
+    id: number;
+    kind: keyof typeof balanceEventLabels;
+    occurred_at: string;
+    effective_on: string | null;
+    amount_hundredths: number;
+    reason: string | null;
+    actor: string | null;
+    request_id: number | null;
+};

@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
+import { index as balances } from '@/routes/balances';
 import { create, index } from '@/routes/leave-requests';
 import { unitLabels } from '@/types/leave';
 import type { LeaveOverview } from '@/types/leave';
@@ -19,6 +20,9 @@ const number = computed(
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-semibold">{{ t('Leave overview') }}</h2>
             <div class="flex flex-wrap gap-2">
+                <Button as-child variant="outline"
+                    ><Link :href="balances()">{{ t('Balances') }}</Link></Button
+                >
                 <Button as-child variant="outline"
                     ><Link :href="index()">{{ t('My requests') }}</Link></Button
                 >

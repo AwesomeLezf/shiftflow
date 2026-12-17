@@ -39,7 +39,7 @@ const date = computed(
     <AdminSection
         :title="t('Opening balance history')"
         section="leave"
-        leave-section="balances"
+        leave-section="opening"
     >
         <template #actions>
             <Button as-child variant="outline"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '@/composables/useLocale';
+import { index as pooledBalances } from '@/routes/administration/balances';
 import { index as workflows } from '@/routes/administration/approval-workflows';
 import { index as policies } from '@/routes/administration/leave-policies';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
@@ -14,7 +15,13 @@ import { index as teams } from '@/routes/administration/teams';
 const props = defineProps<{
     title: string;
     section: 'employees' | 'teams' | 'positions' | 'settings' | 'leave';
-    leaveSection?: 'types' | 'balances' | 'workflows' | 'calendar' | 'policies';
+    leaveSection?:
+        | 'types'
+        | 'balances'
+        | 'opening'
+        | 'workflows'
+        | 'calendar'
+        | 'policies';
 }>();
 const { t } = useLocale();
 const tabs = [
@@ -27,7 +34,8 @@ const tabs = [
 
 const leaveTabs = [
     { key: 'types', label: 'Leave types', href: leaveTypes() },
-    { key: 'balances', label: 'Opening balances', href: balances() },
+    { key: 'balances', label: 'Balances', href: pooledBalances() },
+    { key: 'opening', label: 'Opening balances', href: balances() },
     { key: 'workflows', label: 'Approval workflows', href: workflows() },
     { key: 'calendar', label: 'Working calendar', href: calendar() },
     { key: 'policies', label: 'Leave policies', href: policies() },
