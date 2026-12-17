@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\LeaveRequestStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +28,13 @@ class LeaveBalance extends Model
     public function openingChanges(): HasMany
     {
         return $this->hasMany(OpeningBalanceChange::class);
+    }
+
+    /** @return HasMany<LeaveReservation, $this> */
+    public function pendingReservations(): HasMany
+    {
+        return $this->hasMany(LeaveReservation::class)
+            ->whereHas('leaveRequest', fn (Builder $query) => $query->where('status', LeaveRequestStatus::Pending));
     }
 
     protected function casts(): array

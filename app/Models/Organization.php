@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property list<int> $working_days */
 #[Fillable(['name', 'slug', 'timezone', 'working_days', 'minutes_per_workday'])]
 class Organization extends Model
 {

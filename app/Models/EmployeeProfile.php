@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property EmployeeRole $role
@@ -49,6 +50,23 @@ class EmployeeProfile extends Model
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class)->withPivot('is_manager');
+    }
+
+    /** @return HasMany<LeaveRequest, $this> */
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    /** @return HasMany<LeaveBalance, $this> */
+    public function leaveBalances(): HasMany
+    {
+        return $this->hasMany(LeaveBalance::class);
+    }
+
+    public function leaveTimezone(): string
+    {
+        return $this->location->timezone ?? $this->organization->timezone;
     }
 
     public function isOnlyActiveAdministrator(): bool
