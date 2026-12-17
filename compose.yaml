@@ -49,6 +49,16 @@ services:
       app:
         condition: service_healthy
 
+  scheduler:
+    image: shiftflow-dev:local
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: php artisan schedule:work
+    depends_on:
+      app:
+        condition: service_healthy
+
   db:
     image: postgres:17-bookworm
     environment:
