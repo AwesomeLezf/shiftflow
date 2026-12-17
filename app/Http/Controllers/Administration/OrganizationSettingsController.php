@@ -45,6 +45,8 @@ class OrganizationSettingsController
             'catalog' => $catalog,
             'entries' => $this->entries($request, $catalog)->orderBy('name')->get(),
             'timezones' => $catalog === 'locations' ? DateTimeZone::listIdentifiers() : [],
+            'holidayCalendars' => $catalog === 'locations' ? $request->user()->employeeProfile->organization
+                ->holidayCalendars()->orderBy('name')->get(['id', 'name']) : [],
             'defaultTimezone' => $request->user()->employeeProfile->organization->timezone,
         ]);
     }
@@ -75,7 +77,11 @@ class OrganizationSettingsController
 
             $entry->fill($request->validate([
                 'name' => ['required', 'string', 'max:255', $name->ignoreModel($entry)],
-                ...($catalog === 'locations' ? ['timezone' => ['required', 'timezone']] : []),
+                ...($catalog === 'locations' ? [
+                    'timezone' => ['required', 'timezone'],
+                    'holiday_calendar_id' => ['nullable', 'integer', Rule::exists('holiday_calendars', 'id')
+                        ->where('organization_id', $organization->id)],
+                ] : []),
             ]))->save();
         });
 

@@ -53,6 +53,21 @@ class LeaveRequestCalculator
         $start = CarbonImmutable::parse($startsOn, 'UTC');
         $end = CarbonImmutable::parse($endsOn, 'UTC');
         $workingDaysByYear = $this->workingDaysByYear($start, $end, $organization->working_days);
+        $calendarId = $employee->holiday_calendar_id ?? $employee->location->holiday_calendar_id ?? null;
+        $calendar = $calendarId === null ? null : $organization->holidayCalendars()->whereKey($calendarId)->first();
+        if ($calendar !== null) {
+            $holidays = $calendar->holidays()->whereBetween('date', [$startsOn, $endsOn])->pluck('date');
+            foreach ($holidays as $date) {
+                $holiday = CarbonImmutable::parse($date, 'UTC');
+                if (in_array($holiday->dayOfWeekIso, $organization->working_days, true)) {
+                    $workingDaysByYear[$holiday->year]--;
+                    if ($workingDaysByYear[$holiday->year] === 0) {
+                        unset($workingDaysByYear[$holiday->year]);
+                    }
+                }
+            }
+        }
+
         if ($workingDaysByYear === []) {
             throw ValidationException::withMessages(['ends_on' => __('Choose dates that include at least one working day.')]);
         }

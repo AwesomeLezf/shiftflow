@@ -76,6 +76,7 @@ class EmployeeController
             ]),
             'positions' => $organization->positions()->orderBy('name')->get(['id', 'name']),
             'locations' => $organization->locations()->orderBy('name')->get(['id', 'name', 'timezone']),
+            'holidayCalendars' => $organization->holidayCalendars()->orderBy('name')->get(['id', 'name']),
             'contractTypes' => $organization->contractTypes()->orderBy('name')->get(['id', 'name']),
             'teams' => $organization->teams()->orderBy('name')->get(['id', 'name']),
         ]);
@@ -105,6 +106,7 @@ class EmployeeController
                 'is_active' => ['required', 'boolean'],
                 'position_id' => ['nullable', 'integer', $inOrganization('positions')],
                 'location_id' => ['nullable', 'integer', $inOrganization('locations')],
+                'holiday_calendar_id' => ['nullable', 'integer', $inOrganization('holiday_calendars')],
                 'contract_type_id' => ['nullable', 'integer', $inOrganization('contract_types')],
                 'hired_on' => ['nullable', 'date_format:Y-m-d'],
                 'work_percentage' => ['sometimes', 'required', 'integer', 'between:1,100'],

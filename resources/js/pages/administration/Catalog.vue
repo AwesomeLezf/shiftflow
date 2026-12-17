@@ -11,12 +11,16 @@ import { store, update } from '@/routes/administration/catalog';
 import { show as settings } from '@/routes/administration/settings';
 import type { NamedEntry } from '@/types/administration';
 
-type Entry = NamedEntry & { timezone?: string };
+type Entry = NamedEntry & {
+    timezone?: string;
+    holiday_calendar_id?: number | null;
+};
 const props = defineProps<{
     catalog: 'positions' | 'locations' | 'contract-types';
     entries: Entry[];
     defaultTimezone: string;
     timezones: string[];
+    holidayCalendars: NamedEntry[];
 }>();
 
 const titles = {
@@ -32,12 +36,17 @@ const addLabels = {
 const { t } = useLocale();
 const showTimezone = computed(() => props.catalog === 'locations');
 const editing = ref<number | null>(null);
-const form = useForm({ name: '', timezone: props.defaultTimezone });
+const form = useForm({
+    name: '',
+    timezone: props.defaultTimezone,
+    holiday_calendar_id: null as number | null,
+});
 
 function edit(entry?: Entry) {
     editing.value = entry?.id ?? null;
     form.name = entry?.name ?? '';
     form.timezone = entry?.timezone ?? props.defaultTimezone;
+    form.holiday_calendar_id = entry?.holiday_calendar_id ?? null;
     form.clearErrors();
 }
 
@@ -154,6 +163,28 @@ function save() {
                             :value="timezone"
                         >
                             {{ timezone }}
+                        </option>
+                    </AdminSelect>
+                </AdminField>
+                <AdminField
+                    v-if="showTimezone"
+                    id="location-holiday-calendar"
+                    :label="t('Holiday calendar')"
+                    :error="form.errors.holiday_calendar_id"
+                    v-slot="{ errorId }"
+                >
+                    <AdminSelect
+                        id="location-holiday-calendar"
+                        v-model="form.holiday_calendar_id"
+                        :aria-describedby="errorId"
+                    >
+                        <option :value="null">{{ t('Unassigned') }}</option>
+                        <option
+                            v-for="calendar in holidayCalendars"
+                            :key="calendar.id"
+                            :value="calendar.id"
+                        >
+                            {{ calendar.name }}
                         </option>
                     </AdminSelect>
                 </AdminField>

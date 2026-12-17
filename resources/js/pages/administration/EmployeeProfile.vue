@@ -18,6 +18,7 @@ const props = defineProps<{
     positions: NamedEntry[];
     locations: Location[];
     contractTypes: NamedEntry[];
+    holidayCalendars: NamedEntry[];
     teams: NamedEntry[];
 }>();
 
@@ -29,6 +30,7 @@ const form = useForm({
     is_active: props.employee?.is_active === false ? '0' : '1',
     position_id: props.employee?.position_id ?? null,
     location_id: props.employee?.location_id ?? null,
+    holiday_calendar_id: props.employee?.holiday_calendar_id ?? null,
     contract_type_id: props.employee?.contract_type_id ?? null,
     hired_on: props.employee?.hired_on ?? '',
     work_percentage: props.employee?.work_percentage ?? 100,
@@ -185,6 +187,29 @@ function save() {
                                 :value="location.id"
                             >
                                 {{ location.name }} ({{ location.timezone }})
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        id="employee-holiday-calendar"
+                        :label="t('Holiday calendar')"
+                        :error="form.errors.holiday_calendar_id"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="employee-holiday-calendar"
+                            v-model="form.holiday_calendar_id"
+                            :aria-describedby="errorId"
+                        >
+                            <option :value="null">
+                                {{ t('Use location calendar') }}
+                            </option>
+                            <option
+                                v-for="calendar in holidayCalendars"
+                                :key="calendar.id"
+                                :value="calendar.id"
+                            >
+                                {{ calendar.name }}
                             </option>
                         </AdminSelect>
                     </AdminField>
