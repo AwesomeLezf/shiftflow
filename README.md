@@ -11,13 +11,14 @@ The first MVP milestone is complete through SF-08. The core workflow runs locall
 - **Administration** — manage employees, teams, positions, locations, and contract types. Set the working week and annual opening balances. Each leave type can use its own balance, share another balance, or have no limit.
 - **Notifications** — get an in-app update and an email when a request is submitted, assigned for review, or decided.
 - **Leave policies** — configure effective-dated accrual rules, preview annual or monthly grants, and record a calculation for review.
+- **Balances** — post scheduled accruals and annual carryover, record manual adjustments with reasons, and review balance history.
 - **English and Polish** — English is the default. Each account saves its language preference.
 
 Laravel scopes each request to its organization and checks who can view or decide it. Preview and submission share the same calculation. Submission reserves the amount in the relevant annual balance. Approval records usage once, and rejection releases the reservation.
 
 ## Tech stack
 
-Laravel 13, PHP 8.4 in Docker, PostgreSQL 17, Vue 3, TypeScript, Inertia 3, Tailwind CSS 4, and shadcn/vue. Docker Compose runs Laravel, Vite, PostgreSQL, and a queue worker as separate services.
+Laravel 13, PHP 8.4 in Docker, PostgreSQL 17, Vue 3, TypeScript, Inertia 3, Tailwind CSS 4, and shadcn/vue. Docker Compose runs Laravel, Vite, PostgreSQL, a queue worker, and the Laravel scheduler as separate services.
 
 ## Run locally
 
@@ -47,7 +48,7 @@ Open [ShiftFlow at localhost:8000](http://localhost:8000). For later sessions, s
 
 The local seeder creates all three accounts with the password `password` on a fresh database.
 
-In-app notifications appear immediately. The queue worker writes local email messages to `storage/logs/laravel.log` with `MAIL_MAILER=log`.
+The queue worker writes local email messages to `storage/logs/laravel.log` with `MAIL_MAILER=log`. The scheduler posts accruals and carryover daily at 00:15 UTC. To run it for the demo organization on demand, use `docker compose exec app php artisan leave:accrue --organization=shiftflow-demo`.
 
 ## Try the leave workflow
 
@@ -66,7 +67,7 @@ Feature tests cover organization boundaries, shared and cross-year balances, ove
 
 ## Project docs
 
-- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including automated accrual posting, holiday calendars, and multi-step approvals.
+- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including holiday calendars, team availability, and multi-step approvals.
 - [Interactive UI mockups](docs/mockups/README.md) show the planned interface and use sample data.
 - [Commit conventions](AGENTS.md#commit-history)
 
