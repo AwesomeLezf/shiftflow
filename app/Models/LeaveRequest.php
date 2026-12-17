@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'leave_type_id', 'starts_on', 'ends_on', 'timezone', 'unit', 'working_days',
-    'minutes_per_day', 'amount_hundredths', 'status',
+    'minutes_per_day', 'amount_hundredths', 'status', 'substitute_profile_id',
 ])]
 class LeaveRequest extends Model
 {
@@ -32,6 +32,12 @@ class LeaveRequest extends Model
     public function leaveType(): BelongsTo
     {
         return $this->belongsTo(LeaveType::class);
+    }
+
+    /** @return BelongsTo<EmployeeProfile, $this> */
+    public function substitute(): BelongsTo
+    {
+        return $this->belongsTo(EmployeeProfile::class, 'substitute_profile_id');
     }
 
     /** @return HasMany<LeaveReservation, $this> */

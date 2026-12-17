@@ -15,6 +15,7 @@ export type LeaveType = NamedEntry & {
     balance_mode: BalanceMode;
     balance_source_id: number | null;
     balance_source: NamedEntry | null;
+    show_name_in_team_calendar: boolean;
 };
 export type LeaveEmployee = {
     id: number;
@@ -87,6 +88,7 @@ export type LeaveRequestDetails = LeaveRequestListItem & {
     working_days: number;
     minutes_per_day: number | null;
     created_at: string;
+    substitute: { user: NamedEntry } | null;
     approval_step: {
         status: LeaveRequestStatus;
         approver: { user: NamedEntry } | null;

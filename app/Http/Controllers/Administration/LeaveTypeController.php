@@ -23,7 +23,7 @@ class LeaveTypeController
             'leaveTypes' => $organization->leaveTypes()
                 ->with('balanceSource:id,name')
                 ->orderBy('name')
-                ->get(['id', 'name', 'description', 'unit', 'balance_mode', 'balance_source_id']),
+                ->get(['id', 'name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'show_name_in_team_calendar']),
         ]);
     }
 
@@ -49,6 +49,7 @@ class LeaveTypeController
                 'description' => ['nullable', 'string', 'max:1000'],
                 'unit' => ['required', Rule::enum(LeaveUnit::class)],
                 'balance_mode' => ['required', Rule::enum(LeaveBalanceMode::class)],
+                'show_name_in_team_calendar' => ['sometimes', 'required', 'boolean'],
                 'balance_source_id' => ['exclude_unless:balance_mode,shared', 'required', 'integer'],
             ]);
 

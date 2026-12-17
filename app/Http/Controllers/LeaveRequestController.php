@@ -45,6 +45,9 @@ class LeaveRequestController extends Controller
             && $leave->status === LeaveRequestStatus::Pending && $step->status === LeaveRequestStatus::Pending;
 
         $leave->loadMissing([
+            'substitute' => fn ($query) => $query->where('organization_id', $profile->organization_id)
+                ->select('id', 'user_id'),
+            'substitute.user:id,name',
             'approvalStep.approver:id,user_id',
             'approvalStep.approver.user:id,name',
             'approvalStep.decidedBy:id,name',
@@ -67,12 +70,18 @@ class LeaveRequestController extends Controller
         return Inertia::render('leave/NewRequest', [
             'leaveTypes' => $profile->organization->leaveTypes()->orderBy('name')->get(['id', 'name', 'description', 'unit']),
             'minutesPerWorkday' => $profile->organization->minutes_per_workday,
+            'substitutes' => $profile->substituteCandidates()->with('user:id,name')->get(['id', 'user_id'])
+                ->sortBy('user.name')->values()->map(fn (EmployeeProfile $candidate) => [
+                    'id' => $candidate->id, 'name' => $candidate->user->name,
+                ]),
         ]);
     }
 
     public function preview(LeaveRequestInput $request, LeaveRequestCalculator $calculator): JsonResponse
     {
-        $result = $calculator->calculate($request->user()->employeeProfile, ...$request->calculationInputs());
+        $profile = $request->user()->employeeProfile;
+        $request->substituteId($profile);
+        $result = $calculator->calculate($profile, ...$request->calculationInputs());
 
         return response()->json($result['summary']);
     }
@@ -100,6 +109,7 @@ class LeaveRequestController extends Controller
                 'working_days' => $summary['working_days'],
                 'minutes_per_day' => $summary['minutes_per_day'],
                 'amount_hundredths' => $summary['amount_hundredths'],
+                'substitute_profile_id' => $request->substituteId($employee),
                 'status' => LeaveRequestStatus::Pending,
             ]);
             $leave->reservations()->createMany($result['reservations']);

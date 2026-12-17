@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EmployeeRole;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -62,6 +63,19 @@ class EmployeeProfile extends Model
     public function leaveBalances(): HasMany
     {
         return $this->hasMany(LeaveBalance::class);
+    }
+
+    public function holidayCalendarId(): ?int
+    {
+        return $this->holiday_calendar_id ?? $this->location->holiday_calendar_id ?? null;
+    }
+
+    /** @return HasMany<EmployeeProfile, Organization> */
+    public function substituteCandidates(): HasMany
+    {
+        return $this->organization->employeeProfiles()->where('is_active', true)->whereKeyNot($this->id)
+            ->whereHas('teams', fn (Builder $teams) => $teams->where('teams.organization_id', $this->organization_id)
+                ->whereHas('members', fn (Builder $members) => $members->whereKey($this->id)));
     }
 
     public function leaveTimezone(): string

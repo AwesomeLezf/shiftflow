@@ -53,7 +53,7 @@ class LeaveRequestCalculator
         $start = CarbonImmutable::parse($startsOn, 'UTC');
         $end = CarbonImmutable::parse($endsOn, 'UTC');
         $workingDaysByYear = $this->workingDaysByYear($start, $end, $organization->working_days);
-        $calendarId = $employee->holiday_calendar_id ?? $employee->location->holiday_calendar_id ?? null;
+        $calendarId = $employee->holidayCalendarId();
         $calendar = $calendarId === null ? null : $organization->holidayCalendars()->whereKey($calendarId)->first();
         if ($calendar !== null) {
             $holidays = $calendar->holidays()->whereBetween('date', [$startsOn, $endsOn])->pluck('date');

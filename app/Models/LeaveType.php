@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property LeaveUnit $unit
  * @property LeaveBalanceMode $balance_mode
  */
-#[Fillable(['name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'approver_profile_id'])]
+#[Fillable(['name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'approver_profile_id', 'show_name_in_team_calendar'])]
 class LeaveType extends Model
 {
     /** @return BelongsTo<LeaveType, $this> */
@@ -51,6 +51,10 @@ class LeaveType extends Model
 
     protected function casts(): array
     {
-        return ['unit' => LeaveUnit::class, 'balance_mode' => LeaveBalanceMode::class];
+        return [
+            'unit' => LeaveUnit::class,
+            'balance_mode' => LeaveBalanceMode::class,
+            'show_name_in_team_calendar' => 'boolean',
+        ];
     }
 }

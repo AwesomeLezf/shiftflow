@@ -77,6 +77,10 @@ function submit(decision: 'approved' | 'rejected') {
                     <dt class="text-muted-foreground">{{ t('Employee') }}</dt>
                     <dd>{{ leaveRequest.employee.user.name }}</dd>
                 </div>
+                <div v-if="leaveRequest.substitute">
+                    <dt class="text-muted-foreground">{{ t('Substitute') }}</dt>
+                    <dd>{{ leaveRequest.substitute.user.name }}</dd>
+                </div>
                 <div>
                     <dt class="text-muted-foreground">{{ t('Dates') }}</dt>
                     <dd>

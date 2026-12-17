@@ -7,6 +7,7 @@ import AdminSelect from '@/components/administration/AdminSelect.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useLocale } from '@/composables/useLocale';
 import { store, update } from '@/routes/administration/leave-types';
 import { balanceLabels, unitLabels } from '@/types/leave';
@@ -21,12 +22,14 @@ const form = useForm<{
     unit: LeaveUnit;
     balance_mode: BalanceMode;
     balance_source_id: number | null;
+    show_name_in_team_calendar: boolean;
 }>({
     name: '',
     description: '',
     unit: 'days',
     balance_mode: 'own',
     balance_source_id: null,
+    show_name_in_team_calendar: false,
 });
 const sources = computed(() =>
     props.leaveTypes.filter(
@@ -50,6 +53,7 @@ function edit(type?: LeaveType) {
     form.unit = type?.unit ?? 'days';
     form.balance_mode = type?.balance_mode ?? 'own';
     form.balance_source_id = type?.balance_source_id ?? null;
+    form.show_name_in_team_calendar = type?.show_name_in_team_calendar ?? false;
     form.clearErrors();
 }
 
@@ -238,6 +242,21 @@ function save() {
                             )
                         }}
                     </p>
+                </AdminField>
+                <AdminField
+                    id="calendar-show-type"
+                    :label="t('Show approved leave type in team calendar')"
+                    :error="form.errors.show_name_in_team_calendar"
+                    v-slot="{ errorId }"
+                >
+                    <Checkbox
+                        id="calendar-show-type"
+                        :model-value="form.show_name_in_team_calendar"
+                        :aria-describedby="errorId"
+                        @update:model-value="
+                            form.show_name_in_team_calendar = $event === true
+                        "
+                    />
                 </AdminField>
                 <div class="flex flex-wrap gap-2">
                     <Button

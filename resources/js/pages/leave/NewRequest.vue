@@ -15,6 +15,7 @@ import type { LeaveRequestSummary, LeaveType } from '@/types/leave';
 const props = defineProps<{
     leaveTypes: Pick<LeaveType, 'id' | 'name' | 'description' | 'unit'>[];
     minutesPerWorkday: number;
+    substitutes: { id: number; name: string }[];
 }>();
 const { t } = useLocale();
 const initial = {
@@ -22,6 +23,7 @@ const initial = {
     starts_on: '',
     ends_on: '',
     minutes_per_day: '' as string | number,
+    substitute_profile_id: null as number | null,
 };
 const form = useForm(initial);
 const check = useHttp<typeof initial, LeaveRequestSummary>(initial);
@@ -206,6 +208,29 @@ function submit() {
                             )
                         }}
                     </p>
+                </AdminField>
+
+                <AdminField
+                    v-if="substitutes.length"
+                    id="request-substitute"
+                    :label="t('Substitute')"
+                    :error="form.errors.substitute_profile_id"
+                    v-slot="{ errorId }"
+                >
+                    <AdminSelect
+                        id="request-substitute"
+                        v-model="form.substitute_profile_id"
+                        :aria-describedby="errorId"
+                    >
+                        <option :value="null">{{ t('No substitute') }}</option>
+                        <option
+                            v-for="candidate in substitutes"
+                            :key="candidate.id"
+                            :value="candidate.id"
+                        >
+                            {{ candidate.name }}
+                        </option>
+                    </AdminSelect>
                 </AdminField>
 
                 <Button
