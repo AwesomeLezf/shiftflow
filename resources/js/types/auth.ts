@@ -16,6 +16,7 @@ export type Auth = {
     user: User;
     workspaces: WorkspaceLink[];
     canViewApprovals: boolean;
+    canViewTeamCalendar: boolean;
 };
 
 export type EmployeeRole = 'employee' | 'team_manager' | 'administrator';

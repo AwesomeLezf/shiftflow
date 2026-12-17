@@ -12,6 +12,7 @@ import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as employees } from '@/routes/administration/employees';
 import { show as settings } from '@/routes/administration/settings';
 import { index as teams } from '@/routes/administration/teams';
+import { show as teamCalendar } from '@/routes/team-calendar';
 import type { EmployeeProfile, EmployeeRole, Workspace } from '@/types';
 import type { LeaveOverview } from '@/types/leave';
 
@@ -64,6 +65,14 @@ defineOptions({
                     profile?.organization.name ?? t('No organization assigned')
                 }}
             </p>
+            <Button
+                v-if="profile"
+                variant="outline"
+                class="mt-2 w-fit"
+                as-child
+            >
+                <Link :href="teamCalendar()">{{ t('Team calendar') }}</Link>
+            </Button>
         </header>
 
         <div v-if="profile" class="rounded-xl border bg-card p-4 sm:p-5">

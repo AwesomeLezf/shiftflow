@@ -14,6 +14,7 @@ use App\Http\Controllers\LeaveApprovalController;
 use App\Http\Controllers\LeaveBalanceController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\NotificationInboxController;
+use App\Http\Controllers\TeamCalendarController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('team', [WorkspaceController::class, 'team'])
         ->can('view-team-workspace')
         ->name('team.workspace');
+    Route::get('team-calendar', [TeamCalendarController::class, 'show'])->name('team-calendar.show');
+    Route::get('team-calendar/events', [TeamCalendarController::class, 'events'])->name('team-calendar.events');
+
     Route::prefix('leave-requests')->name('leave-requests.')->group(function () {
         Route::get('/', [LeaveRequestController::class, 'index'])->name('index');
         Route::get('new', [LeaveRequestController::class, 'create'])->name('create');
