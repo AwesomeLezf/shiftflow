@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Administration\EmployeeController;
+use App\Http\Controllers\Administration\HolidayCalendarController;
 use App\Http\Controllers\Administration\LeavePolicyController;
 use App\Http\Controllers\Administration\LeavePolicyPreviewController;
 use App\Http\Controllers\Administration\LeaveSettingsController;
@@ -76,6 +77,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('approval-workflows', [LeaveSettingsController::class, 'workflows'])->name('approval-workflows.index');
         Route::patch('approval-workflows/{leaveType}', [LeaveSettingsController::class, 'updateWorkflow'])->whereNumber('leaveType')->name('approval-workflows.update');
+
+        Route::prefix('holiday-calendars')->name('holiday-calendars.')
+            ->where(['calendar' => '[0-9]+', 'holiday' => '[0-9]+'])->group(function () {
+                Route::get('/', [HolidayCalendarController::class, 'index'])->name('index');
+                Route::post('/', [HolidayCalendarController::class, 'store'])->name('store');
+                Route::post('{calendar}/import', [HolidayCalendarController::class, 'import'])->name('import');
+                Route::post('{calendar}/days', [HolidayCalendarController::class, 'storeDay'])->name('days.store');
+                Route::delete('{calendar}/days/{holiday}', [HolidayCalendarController::class, 'destroyDay'])->name('days.destroy');
+            });
 
         Route::get('working-calendar', [LeaveSettingsController::class, 'calendar'])->name('working-calendar.show');
         Route::patch('working-calendar', [LeaveSettingsController::class, 'updateCalendar'])->name('working-calendar.update');

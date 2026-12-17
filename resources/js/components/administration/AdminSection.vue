@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '@/composables/useLocale';
 import { index as pooledBalances } from '@/routes/administration/balances';
 import { index as workflows } from '@/routes/administration/approval-workflows';
+import { index as holidays } from '@/routes/administration/holiday-calendars';
 import { index as policies } from '@/routes/administration/leave-policies';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as balances } from '@/routes/administration/opening-balances';
@@ -21,7 +22,8 @@ const props = defineProps<{
         | 'opening'
         | 'workflows'
         | 'calendar'
-        | 'policies';
+        | 'policies'
+        | 'holidays';
 }>();
 const { t } = useLocale();
 const tabs = [
@@ -38,6 +40,7 @@ const leaveTabs = [
     { key: 'opening', label: 'Opening balances', href: balances() },
     { key: 'workflows', label: 'Approval workflows', href: workflows() },
     { key: 'calendar', label: 'Working calendar', href: calendar() },
+    { key: 'holidays', label: 'Holiday calendars', href: holidays() },
     { key: 'policies', label: 'Leave policies', href: policies() },
 ];
 </script>

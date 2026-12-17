@@ -40,6 +40,12 @@ class Organization extends Model
         return $this->hasMany(Team::class);
     }
 
+    /** @return HasMany<HolidayCalendar, $this> */
+    public function holidayCalendars(): HasMany
+    {
+        return $this->hasMany(HolidayCalendar::class);
+    }
+
     /** @return HasMany<LeaveType, $this> */
     public function leaveTypes(): HasMany
     {
