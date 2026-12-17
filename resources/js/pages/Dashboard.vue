@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
 import { index as catalog } from '@/routes/administration/catalog';
+import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as employees } from '@/routes/administration/employees';
 import { show as settings } from '@/routes/administration/settings';
 import { index as teams } from '@/routes/administration/teams';
@@ -124,6 +125,11 @@ defineOptions({
                     <Button variant="outline" as-child
                         ><Link :href="settings()">{{
                             t('Organization settings')
+                        }}</Link></Button
+                    >
+                    <Button variant="outline" as-child
+                        ><Link :href="leaveTypes()">{{
+                            t('Leave setup')
                         }}</Link></Button
                     >
                 </nav>

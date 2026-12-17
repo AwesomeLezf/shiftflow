@@ -1,0 +1,263 @@
+<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import AdminField from '@/components/administration/AdminField.vue';
+import AdminSection from '@/components/administration/AdminSection.vue';
+import AdminSelect from '@/components/administration/AdminSelect.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useLocale } from '@/composables/useLocale';
+import { store, update } from '@/routes/administration/leave-types';
+import { balanceLabels, unitLabels } from '@/types/leave';
+import type { BalanceMode, LeaveType, LeaveUnit } from '@/types/leave';
+
+const props = defineProps<{ leaveTypes: LeaveType[] }>();
+const { t } = useLocale();
+const editing = ref<number | null>(null);
+const form = useForm<{
+    name: string;
+    description: string;
+    unit: LeaveUnit;
+    balance_mode: BalanceMode;
+    balance_source_id: number | null;
+}>({
+    name: '',
+    description: '',
+    unit: 'days',
+    balance_mode: 'own',
+    balance_source_id: null,
+});
+const sources = computed(() =>
+    props.leaveTypes.filter(
+        (type) =>
+            type.id !== editing.value &&
+            type.balance_mode === 'own' &&
+            type.unit === form.unit,
+    ),
+);
+
+watch(sources, (options) => {
+    if (!options.some((type) => type.id === form.balance_source_id)) {
+        form.balance_source_id = null;
+    }
+});
+
+function edit(type?: LeaveType) {
+    editing.value = type?.id ?? null;
+    form.name = type?.name ?? '';
+    form.description = type?.description ?? '';
+    form.unit = type?.unit ?? 'days';
+    form.balance_mode = type?.balance_mode ?? 'own';
+    form.balance_source_id = type?.balance_source_id ?? null;
+    form.clearErrors();
+}
+
+function save() {
+    const options = { preserveScroll: true, onSuccess: () => edit() };
+    if (editing.value === null) {
+        form.post(store().url, options);
+    } else {
+        form.patch(update(editing.value).url, options);
+    }
+}
+</script>
+
+<template>
+    <AdminSection
+        :title="t('Leave types')"
+        section="leave"
+        leave-section="types"
+    >
+        <div
+            class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
+        >
+            <ul
+                v-if="leaveTypes.length"
+                class="divide-y rounded-xl border bg-card"
+            >
+                <li
+                    v-for="type in leaveTypes"
+                    :key="type.id"
+                    class="flex flex-wrap justify-between gap-3 p-4"
+                >
+                    <div class="min-w-0 wrap-anywhere">
+                        <p class="font-medium">{{ type.name }}</p>
+                        <p
+                            v-if="type.description"
+                            class="mt-1 text-sm text-muted-foreground"
+                        >
+                            {{ type.description }}
+                        </p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <Badge variant="outline">{{
+                                t(unitLabels[type.unit])
+                            }}</Badge>
+                            <Badge variant="secondary">{{
+                                t(balanceLabels[type.balance_mode])
+                            }}</Badge>
+                            <span
+                                v-if="type.balance_source"
+                                class="text-sm text-muted-foreground"
+                                >{{ type.balance_source.name }}</span
+                            >
+                        </div>
+                    </div>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        :aria-label="t('Edit') + ' ' + type.name"
+                        @click="edit(type)"
+                        >{{ t('Edit') }}</Button
+                    >
+                </li>
+            </ul>
+            <p
+                v-else
+                class="rounded-xl border bg-card p-4 text-sm text-muted-foreground"
+            >
+                {{ t('No leave types yet.') }}
+            </p>
+
+            <form
+                class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5"
+                @submit.prevent="save"
+            >
+                <h2 class="font-semibold">
+                    {{
+                        t(
+                            editing === null
+                                ? 'Add leave type'
+                                : 'Edit leave type',
+                        )
+                    }}
+                </h2>
+                <AdminField
+                    id="leave-name"
+                    :label="t('Name')"
+                    :error="form.errors.name"
+                    v-slot="{ errorId }"
+                >
+                    <Input
+                        id="leave-name"
+                        v-model="form.name"
+                        required
+                        maxlength="255"
+                        :aria-describedby="errorId"
+                    />
+                </AdminField>
+                <AdminField
+                    id="leave-description"
+                    :label="t('Description')"
+                    :error="form.errors.description"
+                    v-slot="{ errorId }"
+                >
+                    <textarea
+                        id="leave-description"
+                        v-model="form.description"
+                        rows="3"
+                        maxlength="1000"
+                        :aria-describedby="errorId"
+                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-ring"
+                    />
+                </AdminField>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <AdminField
+                        id="leave-unit"
+                        :label="t('Unit')"
+                        :error="form.errors.unit"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="leave-unit"
+                            v-model="form.unit"
+                            :aria-describedby="errorId"
+                        >
+                            <option
+                                v-for="(label, unit) in unitLabels"
+                                :key="unit"
+                                :value="unit"
+                            >
+                                {{ t(label) }}
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        id="leave-mode"
+                        :label="t('Balance mode')"
+                        :error="form.errors.balance_mode"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="leave-mode"
+                            v-model="form.balance_mode"
+                            :aria-describedby="errorId"
+                        >
+                            <option
+                                v-for="(label, mode) in balanceLabels"
+                                :key="mode"
+                                :value="mode"
+                            >
+                                {{ t(label) }}
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                </div>
+                <AdminField
+                    v-if="form.balance_mode === 'shared'"
+                    id="leave-source"
+                    :label="t('Balance pool')"
+                    :error="form.errors.balance_source_id"
+                    v-slot="{ errorId }"
+                >
+                    <AdminSelect
+                        id="leave-source"
+                        v-model="form.balance_source_id"
+                        required
+                        :aria-describedby="errorId"
+                    >
+                        <option :value="null" disabled>
+                            {{ t('Choose a balance pool') }}
+                        </option>
+                        <option
+                            v-for="type in sources"
+                            :key="type.id"
+                            :value="type.id"
+                        >
+                            {{ type.name }}
+                        </option>
+                    </AdminSelect>
+                    <p
+                        v-if="!sources.length"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{
+                            t(
+                                'Create a type with its own balance in this unit first.',
+                            )
+                        }}
+                    </p>
+                </AdminField>
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        type="submit"
+                        :disabled="
+                            form.processing ||
+                            (form.balance_mode === 'shared' &&
+                                form.balance_source_id === null)
+                        "
+                        >{{ t('Save changes') }}</Button
+                    >
+                    <Button
+                        v-if="editing !== null"
+                        type="button"
+                        variant="outline"
+                        @click="edit()"
+                        >{{ t('Cancel') }}</Button
+                    >
+                </div>
+            </form>
+        </div>
+    </AdminSection>
+</template>

@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Administration\EmployeeController;
+use App\Http\Controllers\Administration\LeaveSettingsController;
+use App\Http\Controllers\Administration\LeaveTypeController;
+use App\Http\Controllers\Administration\OpeningBalanceController;
 use App\Http\Controllers\Administration\OrganizationSettingsController;
 use App\Http\Controllers\Administration\TeamController;
 use App\Http\Controllers\LanguagePreferenceController;
@@ -25,6 +28,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->only(['index', 'create', 'store', 'show', 'update']);
         Route::resource('teams', TeamController::class)
             ->only(['index', 'create', 'store', 'show', 'update']);
+
+        Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
+        Route::post('leave-types', [LeaveTypeController::class, 'store'])->name('leave-types.store');
+        Route::patch('leave-types/{leaveType}', [LeaveTypeController::class, 'update'])->whereNumber('leaveType')->name('leave-types.update');
+
+        Route::get('opening-balances', [OpeningBalanceController::class, 'index'])->name('opening-balances.index');
+        Route::post('opening-balances', [OpeningBalanceController::class, 'store'])->name('opening-balances.store');
+        Route::get('opening-balances/{balance}', [OpeningBalanceController::class, 'show'])->whereNumber('balance')->name('opening-balances.show');
+
+        Route::get('approval-workflows', [LeaveSettingsController::class, 'workflows'])->name('approval-workflows.index');
+        Route::patch('approval-workflows/{leaveType}', [LeaveSettingsController::class, 'updateWorkflow'])->whereNumber('leaveType')->name('approval-workflows.update');
+
+        Route::get('working-calendar', [LeaveSettingsController::class, 'calendar'])->name('working-calendar.show');
+        Route::patch('working-calendar', [LeaveSettingsController::class, 'updateCalendar'])->name('working-calendar.update');
 
         Route::get('settings', [OrganizationSettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [OrganizationSettingsController::class, 'update'])->name('settings.update');

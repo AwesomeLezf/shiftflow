@@ -2,6 +2,9 @@
 
 return [
     'array' => 'Pole :attribute musi zawierać listę.',
+    'between' => [
+        'numeric' => 'Pole :attribute musi mieć wartość od :min do :max.',
+    ],
     'boolean' => 'Wybierz prawidłową wartość pola :attribute.',
     'confirmed' => 'Potwierdzenie pola :attribute nie jest zgodne.',
     'current_password' => 'Hasło jest nieprawidłowe.',
@@ -14,9 +17,11 @@ return [
     'lowercase' => 'Pole :attribute musi zawierać małe litery.',
     'min' => [
         'string' => 'Pole :attribute musi zawierać co najmniej :min znaków.',
+        'array' => 'Pole :attribute musi zawierać co najmniej :min elementów.',
     ],
     'max' => [
         'string' => 'Pole :attribute może zawierać najwyżej :max znaków.',
+        'array' => 'Pole :attribute może zawierać najwyżej :max elementów.',
     ],
     'password' => [
         'letters' => 'Pole :attribute musi zawierać co najmniej jedną literę.',
@@ -50,5 +55,17 @@ return [
         'manager_ids' => 'menedżerowie',
         'manager_ids.*' => 'menedżer zespołu',
         'timezone' => 'strefa czasowa',
+        'description' => 'opis',
+        'unit' => 'jednostka',
+        'balance_mode' => 'sposób rozliczania',
+        'balance_source_id' => 'pula salda',
+        'leave_type_id' => 'typ nieobecności',
+        'employee_profile_id' => 'pracownik',
+        'year' => 'rok',
+        'reason' => 'powód',
+        'approver_profile_id' => 'osoba akceptująca',
+        'working_days' => 'dni robocze',
+        'working_days.*' => 'dzień roboczy',
+        'minutes_per_workday' => 'minuty w dniu roboczym',
     ],
 ];

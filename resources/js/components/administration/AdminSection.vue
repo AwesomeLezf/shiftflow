@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '@/composables/useLocale';
+import { index as workflows } from '@/routes/administration/approval-workflows';
+import { index as leaveTypes } from '@/routes/administration/leave-types';
+import { index as balances } from '@/routes/administration/opening-balances';
+import { show as calendar } from '@/routes/administration/working-calendar';
 import { index as catalog } from '@/routes/administration/catalog';
 import { index as employees } from '@/routes/administration/employees';
 import { show as settings } from '@/routes/administration/settings';
@@ -8,7 +12,8 @@ import { index as teams } from '@/routes/administration/teams';
 
 const props = defineProps<{
     title: string;
-    section: 'employees' | 'teams' | 'positions' | 'settings';
+    section: 'employees' | 'teams' | 'positions' | 'settings' | 'leave';
+    leaveSection?: 'types' | 'balances' | 'workflows' | 'calendar';
 }>();
 const { t } = useLocale();
 const tabs = [
@@ -16,6 +21,14 @@ const tabs = [
     { key: 'teams', label: 'Teams', href: teams() },
     { key: 'positions', label: 'Positions', href: catalog('positions') },
     { key: 'settings', label: 'Organization settings', href: settings() },
+    { key: 'leave', label: 'Leave setup', href: leaveTypes() },
+];
+
+const leaveTabs = [
+    { key: 'types', label: 'Leave types', href: leaveTypes() },
+    { key: 'balances', label: 'Opening balances', href: balances() },
+    { key: 'workflows', label: 'Approval workflows', href: workflows() },
+    { key: 'calendar', label: 'Working calendar', href: calendar() },
 ];
 </script>
 
@@ -34,6 +47,27 @@ const tabs = [
                 class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
                 :class="
                     tab.key === section
+                        ? 'bg-accent text-accent-foreground'
+                        : 'text-muted-foreground'
+                "
+            >
+                {{ t(tab.label) }}
+            </Link>
+        </nav>
+
+        <nav
+            v-if="section === 'leave'"
+            :aria-label="t('Leave setup')"
+            class="flex flex-wrap gap-2"
+        >
+            <Link
+                v-for="tab in leaveTabs"
+                :key="tab.key"
+                :href="tab.href"
+                :aria-current="tab.key === leaveSection ? 'true' : undefined"
+                class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent"
+                :class="
+                    tab.key === leaveSection
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground'
                 "
