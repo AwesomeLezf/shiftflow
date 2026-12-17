@@ -30,6 +30,7 @@ const form = useForm({
     location_id: props.employee?.location_id ?? null,
     contract_type_id: props.employee?.contract_type_id ?? null,
     hired_on: props.employee?.hired_on ?? '',
+    work_percentage: props.employee?.work_percentage ?? 100,
     team_ids: props.employee?.teams.map((team) => team.id) ?? [],
 });
 
@@ -212,6 +213,22 @@ function save() {
                             id="hired-on"
                             v-model="form.hired_on"
                             type="date"
+                            :aria-describedby="errorId"
+                        />
+                    </AdminField>
+                    <AdminField
+                        id="work-percentage"
+                        :label="t('Work percentage')"
+                        :error="form.errors.work_percentage"
+                        v-slot="{ errorId }"
+                    >
+                        <Input
+                            id="work-percentage"
+                            v-model="form.work_percentage"
+                            type="number"
+                            min="1"
+                            max="100"
+                            required
                             :aria-describedby="errorId"
                         />
                     </AdminField>

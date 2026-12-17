@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Administration\EmployeeController;
+use App\Http\Controllers\Administration\LeavePolicyController;
+use App\Http\Controllers\Administration\LeavePolicyPreviewController;
 use App\Http\Controllers\Administration\LeaveSettingsController;
 use App\Http\Controllers\Administration\LeaveTypeController;
 use App\Http\Controllers\Administration\OpeningBalanceController;
@@ -45,6 +47,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->only(['index', 'create', 'store', 'show', 'update']);
         Route::resource('teams', TeamController::class)
             ->only(['index', 'create', 'store', 'show', 'update']);
+
+        Route::prefix('leave-policies')->name('leave-policies.')->group(function () {
+            Route::get('/', [LeavePolicyController::class, 'index'])->name('index');
+            Route::get('create', [LeavePolicyController::class, 'create'])->name('create');
+            Route::post('/', [LeavePolicyController::class, 'store'])->name('store');
+            Route::get('preview', [LeavePolicyPreviewController::class, 'show'])->name('preview.show');
+            Route::post('preview', [LeavePolicyPreviewController::class, 'preview'])->name('preview.calculate');
+            Route::post('calculations', [LeavePolicyPreviewController::class, 'record'])->name('preview.record');
+            Route::get('{policy}', [LeavePolicyController::class, 'show'])->whereNumber('policy')->name('show');
+            Route::post('{policy}/versions', [LeavePolicyController::class, 'storeVersion'])->whereNumber('policy')->name('versions.store');
+        });
 
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
         Route::post('leave-types', [LeaveTypeController::class, 'store'])->name('leave-types.store');

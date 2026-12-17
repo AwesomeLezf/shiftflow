@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '@/composables/useLocale';
 import { index as workflows } from '@/routes/administration/approval-workflows';
+import { index as policies } from '@/routes/administration/leave-policies';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as balances } from '@/routes/administration/opening-balances';
 import { show as calendar } from '@/routes/administration/working-calendar';
@@ -13,7 +14,7 @@ import { index as teams } from '@/routes/administration/teams';
 const props = defineProps<{
     title: string;
     section: 'employees' | 'teams' | 'positions' | 'settings' | 'leave';
-    leaveSection?: 'types' | 'balances' | 'workflows' | 'calendar';
+    leaveSection?: 'types' | 'balances' | 'workflows' | 'calendar' | 'policies';
 }>();
 const { t } = useLocale();
 const tabs = [
@@ -29,6 +30,7 @@ const leaveTabs = [
     { key: 'balances', label: 'Opening balances', href: balances() },
     { key: 'workflows', label: 'Approval workflows', href: workflows() },
     { key: 'calendar', label: 'Working calendar', href: calendar() },
+    { key: 'policies', label: 'Leave policies', href: policies() },
 ];
 </script>
 

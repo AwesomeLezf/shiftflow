@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Administration;
 
 use App\Enums\LeaveBalanceMode;
+use App\Leave\LeaveAmount;
 use App\Models\LeaveBalance;
 use App\Models\Organization;
 use App\Support\OrganizationAdminWrite;
@@ -61,14 +62,13 @@ class OpeningBalanceController
                 'leave_type_id' => ['required', 'integer', Rule::exists('leave_types', 'id')
                     ->where('organization_id', $organization->id)->where('balance_mode', LeaveBalanceMode::Own->value)],
                 'year' => ['required', 'integer', 'between:1900,9999'],
-                'amount' => ['required', 'regex:/\A[0-9]{1,6}(?:\.[0-9]{1,2})?\z/'],
+                'amount' => ['required', LeaveAmount::RULE],
                 'reason' => ['required', 'string', 'max:255'],
             ], [
                 'amount.regex' => __('Enter a non-negative amount with up to six whole digits and two decimal places.'),
             ]);
 
-            [$whole, $fraction] = array_pad(explode('.', (string) $data['amount']), 2, '');
-            $amount = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+            $amount = LeaveAmount::hundredths((string) $data['amount']);
             $pool = $organization->leaveTypes()->findOrFail((int) $data['leave_type_id']);
 
             $record = $pool->balances()->withAvailability()->firstOrNew([

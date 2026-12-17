@@ -77,7 +77,7 @@ class LeaveTypeController
                 'unit' => $unit !== $type->unit,
             ]);
             if ($type->exists && $type->balance_mode === LeaveBalanceMode::Own && $changedPoolFields !== []
-                && ($type->balances()->exists() || $organization->leaveTypes()->where('balance_source_id', $type->id)->exists())) {
+                && ($type->balances()->exists() || $type->policies()->exists() || $organization->leaveTypes()->where('balance_source_id', $type->id)->exists())) {
                 throw ValidationException::withMessages(array_fill_keys(
                     array_keys($changedPoolFields),
                     __('This balance is already in use. Keep its unit and balance mode.'),

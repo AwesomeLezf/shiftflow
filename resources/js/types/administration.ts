@@ -15,6 +15,7 @@ export type Employee = {
     role: EmployeeRole;
     is_active: boolean;
     hired_on: string | null;
+    work_percentage: number;
     position_id: number | null;
     contract_type_id: number | null;
     location_id: number | null;

@@ -107,6 +107,7 @@ class EmployeeController
                 'location_id' => ['nullable', 'integer', $inOrganization('locations')],
                 'contract_type_id' => ['nullable', 'integer', $inOrganization('contract_types')],
                 'hired_on' => ['nullable', 'date_format:Y-m-d'],
+                'work_percentage' => ['sometimes', 'required', 'integer', 'between:1,100'],
                 'team_ids' => ['present', 'array'],
                 'team_ids.*' => ['integer', 'distinct', $inOrganization('teams')],
             ]);
