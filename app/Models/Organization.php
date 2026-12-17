@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'timezone'])]
+#[Fillable(['name', 'slug', 'timezone', 'working_days', 'minutes_per_workday'])]
 class Organization extends Model
 {
     /** @return HasMany<EmployeeProfile, $this> */
@@ -37,5 +37,16 @@ class Organization extends Model
     public function teams(): HasMany
     {
         return $this->hasMany(Team::class);
+    }
+
+    /** @return HasMany<LeaveType, $this> */
+    public function leaveTypes(): HasMany
+    {
+        return $this->hasMany(LeaveType::class);
+    }
+
+    protected function casts(): array
+    {
+        return ['working_days' => 'array', 'minutes_per_workday' => 'integer'];
     }
 }
