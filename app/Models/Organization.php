@@ -14,4 +14,28 @@ class Organization extends Model
     {
         return $this->hasMany(EmployeeProfile::class);
     }
+
+    /** @return HasMany<Position, $this> */
+    public function positions(): HasMany
+    {
+        return $this->hasMany(Position::class);
+    }
+
+    /** @return HasMany<Location, $this> */
+    public function locations(): HasMany
+    {
+        return $this->hasMany(Location::class);
+    }
+
+    /** @return HasMany<ContractType, $this> */
+    public function contractTypes(): HasMany
+    {
+        return $this->hasMany(ContractType::class);
+    }
+
+    /** @return HasMany<Team, $this> */
+    public function teams(): HasMany
+    {
+        return $this->hasMany(Team::class);
+    }
 }

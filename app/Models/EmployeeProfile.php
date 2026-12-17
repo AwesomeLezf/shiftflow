@@ -6,12 +6,13 @@ use App\Enums\EmployeeRole;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * @property EmployeeRole $role
  * @property bool $is_active
  */
-#[Fillable(['organization_id', 'role', 'is_active'])]
+#[Fillable(['organization_id', 'role', 'is_active', 'position_id', 'location_id', 'contract_type_id', 'hired_on'])]
 class EmployeeProfile extends Model
 {
     /** @return BelongsTo<Organization, $this> */
@@ -24,6 +25,37 @@ class EmployeeProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Position, $this> */
+    public function position(): BelongsTo
+    {
+        return $this->belongsTo(Position::class);
+    }
+
+    /** @return BelongsTo<Location, $this> */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
+    }
+
+    /** @return BelongsTo<ContractType, $this> */
+    public function contractType(): BelongsTo
+    {
+        return $this->belongsTo(ContractType::class);
+    }
+
+    /** @return BelongsToMany<Team, $this> */
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class)->withPivot('is_manager');
+    }
+
+    public function isOnlyActiveAdministrator(): bool
+    {
+        return $this->role === EmployeeRole::Administrator && $this->is_active
+            && ! $this->organization->employeeProfiles()->whereKeyNot($this->getKey())
+                ->where('role', EmployeeRole::Administrator)->where('is_active', true)->exists();
     }
 
     protected function casts(): array
