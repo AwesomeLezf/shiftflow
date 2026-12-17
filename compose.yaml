@@ -39,6 +39,16 @@ services:
       timeout: 3s
       retries: 20
 
+  queue:
+    image: shiftflow-dev:local
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: php artisan queue:work --sleep=1 --tries=3 --timeout=60
+    depends_on:
+      app:
+        condition: service_healthy
+
   db:
     image: postgres:17-bookworm
     environment:
