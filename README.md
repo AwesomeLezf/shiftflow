@@ -2,7 +2,7 @@
 
 ShiftFlow is a web app for employee leave management. Administrators configure leave types, balances, and approvers. Employees preview and submit requests, and assigned approvers can approve or reject them with a comment.
 
-The first MVP milestone is complete through SF-08. The core workflow runs locally with seeded demo accounts for all three roles.
+The MVP implementation is complete through SF-11. The core workflow runs locally with seeded demo accounts for all three roles.
 
 ## What works today
 
@@ -12,6 +12,7 @@ The first MVP milestone is complete through SF-08. The core workflow runs locall
 - **Notifications** — get an in-app update and an email when a request is submitted, assigned for review, or decided.
 - **Leave policies** — configure effective-dated accrual rules, preview annual or monthly grants, and record a calculation for review.
 - **Balances** — post scheduled accruals and annual carryover, record manual adjustments with reasons, and review balance history.
+- **Holiday calendars** — preview and import Polish public holidays for 2025–2035, add company days off, and apply calendars to employees or locations.
 - **English and Polish** — English is the default. Each account saves its language preference.
 
 Laravel scopes each request to its organization and checks who can view or decide it. Preview and submission share the same calculation. Submission reserves the amount in the relevant annual balance. Approval records usage once, and rejection releases the reservation.
@@ -56,6 +57,10 @@ The queue worker writes local email messages to `storage/logs/laravel.log` with 
 2. Sign in as the employee. In **My workspace → New request**, choose the type, enter a weekday date range within that year, preview the deduction, and submit the request.
 3. Sign in as the team manager. In **Approvals**, open the request and approve or reject it. The employee can see the outcome and any comment under **My requests**.
 
+## Holiday calendars
+
+Go to **Administration → Leave setup → Holiday calendars**, create a calendar, choose a year, and preview the import. The built-in import uses the [Polish public holidays act](https://eli.gov.pl/eli/DU/2025/296/ogl/pol) and keeps existing dates. Add company-specific days off manually. Assign the calendar in an employee profile or under **Organization settings → Locations**. An employee assignment takes priority over their location. Calendar changes affect new requests, while submitted requests keep the amount recorded at submission.
+
 ## Tests
 
 ```bash
@@ -67,7 +72,7 @@ Feature tests cover organization boundaries, shared and cross-year balances, ove
 
 ## Project docs
 
-- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including holiday calendars, team availability, and multi-step approvals.
+- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including team availability and multi-step approvals.
 - [Interactive UI mockups](docs/mockups/README.md) show the planned interface and use sample data.
 - [Commit conventions](AGENTS.md#commit-history)
 
