@@ -58,6 +58,46 @@ export type LeaveOverview = {
         name: string;
         unit: LeaveUnit;
         reserved_hundredths: number;
+        used_hundredths: number;
         available_hundredths: number;
+    }[];
+};
+
+export const requestStatusLabels = {
+    pending: 'Pending',
+    approved: 'Approved',
+    rejected: 'Rejected',
+};
+
+export type LeaveRequestStatus = keyof typeof requestStatusLabels;
+export type LeaveRequestListItem = {
+    id: number;
+    leave_type: NamedEntry;
+    starts_on: string;
+    ends_on: string;
+    amount_hundredths: number;
+    unit: LeaveUnit;
+    status: LeaveRequestStatus;
+    employee?: { user: NamedEntry };
+};
+
+export type LeaveRequestDetails = LeaveRequestListItem & {
+    employee: { user: NamedEntry };
+    timezone: string;
+    working_days: number;
+    minutes_per_day: number | null;
+    created_at: string;
+    approval_step: {
+        status: LeaveRequestStatus;
+        approver: { user: NamedEntry } | null;
+        decided_by: NamedEntry | null;
+        decided_at: string | null;
+        comment: string | null;
+    } | null;
+    reservations: {
+        id: number;
+        amount_hundredths: number;
+        balance: { year: number; leave_type: NamedEntry };
+        usage: { amount_hundredths: number } | null;
     }[];
 };

@@ -6,6 +6,7 @@ use App\Enums\LeaveRequestStatus;
 use App\Http\Requests\LeaveRequestInput;
 use App\Leave\LeaveRequestCalculator;
 use App\Models\EmployeeProfile;
+use App\Models\LeaveRequest;
 use App\Models\Organization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,48 @@ use Inertia\Response;
 
 class LeaveRequestController extends Controller
 {
+    public function index(Request $request): Response
+    {
+        $profile = $request->user()->employeeProfile;
+        abort_unless($profile?->is_active === true, 403);
+
+        return Inertia::render('leave/MyRequests', [
+            'requests' => $profile->leaveRequests()->with('leaveType:id,name')
+                ->latest('id')->paginate(20),
+        ]);
+    }
+
+    public function show(Request $request, int $leaveRequest): Response
+    {
+        $profile = $request->user()->employeeProfile;
+        abort_unless($profile?->is_active === true, 403);
+
+        $leave = LeaveRequest::query()->inOrganization($profile->organization_id)
+            ->with(['employee:id,user_id', 'employee.user:id,name', 'leaveType:id,name', 'approvalStep'])
+            ->findOrFail($leaveRequest);
+
+        $isOwner = $leave->employee_profile_id === $profile->id;
+        $step = $leave->approvalStep;
+        $isApprover = $step?->approver_profile_id === $profile->id;
+        $canDecide = ! $isOwner && $isApprover
+            && $leave->status === LeaveRequestStatus::Pending && $step->status === LeaveRequestStatus::Pending;
+        abort_unless($isOwner || $isApprover, 404);
+
+        $leave->loadMissing([
+            'approvalStep.approver:id,user_id',
+            'approvalStep.approver.user:id,name',
+            'approvalStep.decidedBy:id,name',
+            'reservations.balance:id,year,leave_type_id',
+            'reservations.balance.leaveType:id,name',
+            'reservations.usage:id,leave_reservation_id,amount_hundredths',
+        ]);
+
+        return Inertia::render('leave/RequestDetails', [
+            'leaveRequest' => $leave,
+            'canDecide' => $canDecide,
+        ]);
+    }
+
     public function create(Request $request): Response
     {
         $profile = $request->user()->employeeProfile;

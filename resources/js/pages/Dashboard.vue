@@ -4,6 +4,7 @@ import LeaveOverviewCard from '@/components/leave/LeaveOverview.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
+import { index as approvals } from '@/routes/approvals';
 import { index as catalog } from '@/routes/administration/catalog';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as employees } from '@/routes/administration/employees';
@@ -18,6 +19,7 @@ const { locale, t } = useLocale();
 defineProps<{
     workspace: Workspace;
     leaveOverview: LeaveOverview | null;
+    teamPendingApprovals: number | null;
     profile: EmployeeProfile | null;
     managedTeams: { id: number; name: string; members_count: number }[];
 }>();
@@ -86,6 +88,23 @@ defineOptions({
                 <p v-else class="mt-1 text-sm text-muted-foreground">
                     {{ t('No teams assigned yet.') }}
                 </p>
+                <div
+                    v-if="
+                        page.props.auth.canViewApprovals &&
+                        teamPendingApprovals !== null
+                    "
+                    class="mt-4 flex flex-wrap items-center gap-3"
+                >
+                    <Button as-child variant="outline"
+                        ><Link :href="approvals()">{{
+                            t('Approvals')
+                        }}</Link></Button
+                    >
+                    <p class="text-sm text-muted-foreground">
+                        {{ t('Awaiting your decision') }} ·
+                        {{ teamPendingApprovals.toLocaleString(locale) }}
+                    </p>
+                </div>
             </template>
 
             <template v-else>

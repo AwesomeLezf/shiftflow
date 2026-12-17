@@ -66,7 +66,7 @@ class LeaveRequestCalculator
 
         $balances = $pool?->balances()->where('employee_profile_id', $employee->id)
             ->whereBetween('year', [$start->year, $end->year])
-            ->withSum('pendingReservations', 'amount_hundredths')->get()->keyBy('year');
+            ->withAvailability()->get()->keyBy('year');
 
         $periods = [];
         $reservations = [];
@@ -75,8 +75,7 @@ class LeaveRequestCalculator
             $available = null;
             if ($pool !== null) {
                 $balance = $balances?->get($year);
-                $available = $balance === null ? 0
-                    : $balance->amount_hundredths - (int) $balance->getAttribute('pending_reservations_sum_amount_hundredths');
+                $available = $balance?->availableHundredths() ?? 0;
 
                 if ($balance === null || $available < $amount) {
                     throw ValidationException::withMessages([

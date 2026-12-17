@@ -59,6 +59,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'workspaces' => $workspaces,
+                'canViewApprovals' => fn () => $user?->can('view-approvals') ?? false,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\EmployeeRole;
+use App\Models\LeaveRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -33,6 +34,14 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('view-administration', fn (User $user): bool => $user->employeeProfile?->is_active === true
             && $user->employeeProfile->role === EmployeeRole::Administrator);
+
+        Gate::define('view-approvals', function (User $user): bool {
+            $profile = $user->employeeProfile;
+
+            return $profile?->is_active === true
+                && ($profile->organization->leaveTypes()->where('approver_profile_id', $profile->id)->exists()
+                    || LeaveRequest::query()->assignedTo($profile)->exists());
+        });
     }
 
     /**

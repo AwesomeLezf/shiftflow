@@ -71,16 +71,16 @@ class OpeningBalanceController
             $amount = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
             $pool = $organization->leaveTypes()->findOrFail((int) $data['leave_type_id']);
 
-            $record = $pool->balances()->firstOrNew([
+            $record = $pool->balances()->withAvailability()->firstOrNew([
                 'employee_profile_id' => $data['employee_profile_id'],
                 'year' => $data['year'],
             ]);
             $previous = $record->exists ? $record->amount_hundredths : null;
 
             if ($previous !== $amount) {
-                if ($record->exists && $amount < (int) $record->pendingReservations()->sum('amount_hundredths')) {
+                if ($record->exists && $amount < $record->reservedHundredths() + $record->usedHundredths()) {
                     throw ValidationException::withMessages([
-                        'amount' => __('The opening balance cannot be lower than the amount already reserved.'),
+                        'amount' => __('The opening balance cannot be lower than the total reserved and used.'),
                     ]);
                 }
 

@@ -14,6 +14,7 @@ return [
     'email' => 'Podaj poprawny adres e-mail.',
     'enum' => 'Nieprawidłowa wartość pola :attribute.',
     'exists' => 'Wybrana wartość pola :attribute jest niedostępna.',
+    'in' => 'Wybierz prawidłową wartość pola :attribute.',
     'integer' => 'Pole :attribute musi zawierać liczbę całkowitą.',
     'lowercase' => 'Pole :attribute musi zawierać małe litery.',
     'min' => [
@@ -72,5 +73,7 @@ return [
         'starts_on' => 'data rozpoczęcia',
         'ends_on' => 'data zakończenia',
         'minutes_per_day' => 'minuty nieobecności w dniu roboczym',
+        'comment' => 'komentarz',
+        'decision' => 'decyzja',
     ],
 ];

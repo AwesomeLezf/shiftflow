@@ -7,6 +7,7 @@ use App\Http\Controllers\Administration\OpeningBalanceController;
 use App\Http\Controllers\Administration\OrganizationSettingsController;
 use App\Http\Controllers\Administration\TeamController;
 use App\Http\Controllers\LanguagePreferenceController;
+use App\Http\Controllers\LeaveApprovalController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -20,10 +21,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->can('view-team-workspace')
         ->name('team.workspace');
     Route::prefix('leave-requests')->name('leave-requests.')->group(function () {
+        Route::get('/', [LeaveRequestController::class, 'index'])->name('index');
         Route::get('new', [LeaveRequestController::class, 'create'])->name('create');
         Route::post('preview', [LeaveRequestController::class, 'preview'])->name('preview');
         Route::post('/', [LeaveRequestController::class, 'store'])->name('store');
+        Route::get('{leaveRequest}', [LeaveRequestController::class, 'show'])->whereNumber('leaveRequest')->name('show');
     });
+    Route::get('approvals', [LeaveApprovalController::class, 'index'])->can('view-approvals')->name('approvals.index');
+    Route::patch('approvals/{leaveRequest}', [LeaveApprovalController::class, 'decide'])->whereNumber('leaveRequest')->name('approvals.decide');
 
     Route::pattern('employee', '[0-9]+');
     Route::pattern('team', '[0-9]+');
