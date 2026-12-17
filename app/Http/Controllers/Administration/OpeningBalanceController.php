@@ -78,9 +78,9 @@ class OpeningBalanceController
             $previous = $record->exists ? $record->amount_hundredths : null;
 
             if ($previous !== $amount) {
-                if ($record->exists && $amount < $record->reservedHundredths() + $record->usedHundredths()) {
+                if ($record->exists && $amount + $record->movementsHundredths() < $record->reservedHundredths() + $record->usedHundredths()) {
                     throw ValidationException::withMessages([
-                        'amount' => __('The opening balance cannot be lower than the total reserved and used.'),
+                        'amount' => __('The opening balance cannot leave less than is already reserved and used.'),
                     ]);
                 }
 

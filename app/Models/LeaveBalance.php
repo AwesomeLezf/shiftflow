@@ -45,12 +45,19 @@ class LeaveBalance extends Model
         return $this->hasManyThrough(LeaveUsage::class, LeaveReservation::class);
     }
 
+    /** @return HasMany<LeaveBalanceEntry, $this> */
+    public function entries(): HasMany
+    {
+        return $this->hasMany(LeaveBalanceEntry::class);
+    }
+
     /** @param Builder<self> $query */
     #[Scope]
     protected function withAvailability(Builder $query): void
     {
         $query->withSum('pendingReservations as reserved_hundredths', 'amount_hundredths')
-            ->withSum('usages as used_hundredths', 'amount_hundredths');
+            ->withSum('usages as used_hundredths', 'amount_hundredths')
+            ->withSum('entries as movements_hundredths', 'amount_hundredths');
     }
 
     public function reservedHundredths(): int
@@ -63,9 +70,19 @@ class LeaveBalance extends Model
         return (int) $this->getAttribute('used_hundredths');
     }
 
+    public function movementsHundredths(): int
+    {
+        return (int) $this->getAttribute('movements_hundredths');
+    }
+
+    public function totalHundredths(): int
+    {
+        return $this->amount_hundredths + $this->movementsHundredths();
+    }
+
     public function availableHundredths(): int
     {
-        return $this->amount_hundredths - $this->reservedHundredths() - $this->usedHundredths();
+        return $this->totalHundredths() - $this->reservedHundredths() - $this->usedHundredths();
     }
 
     protected function casts(): array

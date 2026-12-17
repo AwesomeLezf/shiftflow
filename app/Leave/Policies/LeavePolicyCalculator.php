@@ -3,9 +3,11 @@
 namespace App\Leave\Policies;
 
 use App\Enums\LeaveAccrualFrequency;
+use App\Enums\LeaveBalanceEntryKind;
 use App\Models\EmployeeProfile;
 use App\Models\LeavePolicyVersion;
 use App\Models\LeaveType;
+use App\Models\Team;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -19,34 +21,18 @@ class LeavePolicyCalculator
     /** @return array{inputs: PolicyInputs, result: PolicyResult, fingerprint: string} */
     public function preview(EmployeeProfile $employee, LeaveType $pool, string $asOf): array
     {
-        $date = CarbonImmutable::parse($asOf, 'UTC');
-        $hired = $employee->hired_on === null ? null : CarbonImmutable::parse($employee->hired_on, 'UTC');
-        if ($hired !== null && $hired > $date) {
-            throw ValidationException::withMessages([
-                'as_of' => __('The preview date must be on or after the hire date.'),
-            ]);
-        }
-
-        $tenure = $hired === null ? null : $this->completedMonths($hired, $date);
-        $teamIds = array_values($employee->teams()->where('teams.organization_id', $employee->organization_id)
-            ->orderBy('teams.id')->pluck('teams.id')->all());
-
-        $version = $this->applicableVersion($employee, $pool, $asOf, $teamIds, $tenure ?? 0);
-        if ($version->prorate_first_year && $hired === null) {
-            throw ValidationException::withMessages([
-                'employee_profile_id' => __('Set the employee hire date before previewing first-year proration.'),
-            ]);
-        }
+        $plan = $this->plan($employee, $pool, $asOf);
+        $version = $plan['version'];
+        $date = $plan['date'];
+        $grants = $plan['grants'];
 
         $previousBalance = $pool->balances()->where('employee_profile_id', $employee->id)
             ->where('year', $date->year - 1)->withAvailability()->first();
-        $previousAvailable = max(0, $previousBalance?->availableHundredths() ?? 0);
-        $carryover = min($previousAvailable, $version->carryover_limit_hundredths);
+        $currentBalance = $pool->balances()->where('employee_profile_id', $employee->id)->where('year', $date->year)->first();
+        $postedCarryover = $currentBalance?->entries()->where('kind', LeaveBalanceEntryKind::CarryoverIn)->first();
+        $previousAvailable = max(0, ($previousBalance?->availableHundredths() ?? 0) + ($postedCarryover->amount_hundredths ?? 0));
+        $carryover = $postedCarryover->amount_hundredths ?? min($previousAvailable, $version->carryover_limit_hundredths);
 
-        $yearStart = $date->startOfYear();
-        $eligibleFrom = $hired === null ? $yearStart : $yearStart->max($hired);
-        $employmentPercentage = $version->prorate_work_percentage ? $employee->work_percentage : 100;
-        $grants = $this->grants($version, $eligibleFrom, $date, $employmentPercentage);
         $accrued = array_sum(array_column(array_filter($grants, fn (array $grant) => $grant['due']), 'amount_hundredths'));
 
         $inputs = [
@@ -57,8 +43,8 @@ class LeavePolicyCalculator
             'work_percentage' => $employee->work_percentage,
             'contract_type_id' => $employee->contract_type_id,
             'location_id' => $employee->location_id,
-            'team_ids' => $teamIds,
-            'tenure_months' => $tenure,
+            'team_ids' => $plan['team_ids'],
+            'tenure_months' => $plan['tenure_months'],
             'previous_available_hundredths' => $previousAvailable,
         ];
         $result = [
@@ -73,7 +59,7 @@ class LeavePolicyCalculator
             'entitlement_hundredths' => array_sum(array_column($grants, 'amount_hundredths')),
             'accrued_hundredths' => $accrued,
             'carryover_hundredths' => $carryover,
-            'carryover_limit_hundredths' => $version->carryover_limit_hundredths,
+            'carryover_limit_hundredths' => $postedCarryover->policyVersion->carryover_limit_hundredths ?? $version->carryover_limit_hundredths,
             'total_hundredths' => $accrued + $carryover,
             'grants' => $grants,
         ];
@@ -83,6 +69,36 @@ class LeavePolicyCalculator
             'result' => $result,
             'fingerprint' => hash('sha256', json_encode([$inputs, $result], JSON_THROW_ON_ERROR)),
         ];
+    }
+
+    /** @return array{version: LeavePolicyVersion, date: CarbonImmutable, grants: list<array{date: string, amount_hundredths: int, due: bool}>, team_ids: list<int>, tenure_months: int|null} */
+    public function plan(EmployeeProfile $employee, LeaveType $pool, string $asOf): array
+    {
+        $date = CarbonImmutable::parse($asOf, 'UTC');
+        $hired = $employee->hired_on === null ? null : CarbonImmutable::parse($employee->hired_on, 'UTC');
+        if ($hired !== null && $hired > $date) {
+            throw ValidationException::withMessages([
+                'as_of' => __('The preview date must be on or after the hire date.'),
+            ]);
+        }
+
+        $tenure = $hired === null ? null : $this->completedMonths($hired, $date);
+        $teamIds = array_values($employee->teams->where('organization_id', $employee->organization_id)
+            ->sortBy('id')->map(fn (Team $team): int => $team->id)->all());
+
+        $version = $this->applicableVersion($employee, $pool, $asOf, $teamIds, $tenure ?? 0);
+        if ($version->prorate_first_year && $hired === null) {
+            throw ValidationException::withMessages([
+                'employee_profile_id' => __('Set the employee hire date before previewing first-year proration.'),
+            ]);
+        }
+
+        $yearStart = $date->startOfYear();
+        $eligibleFrom = $hired === null ? $yearStart : $yearStart->max($hired);
+        $employmentPercentage = $version->prorate_work_percentage ? $employee->work_percentage : 100;
+        $grants = $this->grants($version, $eligibleFrom, $date, $employmentPercentage);
+
+        return ['version' => $version, 'date' => $date, 'grants' => $grants, 'team_ids' => $teamIds, 'tenure_months' => $tenure];
     }
 
     /** @param list<int> $teamIds */
