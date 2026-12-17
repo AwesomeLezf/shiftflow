@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
+import { index as catalog } from '@/routes/administration/catalog';
+import { index as employees } from '@/routes/administration/employees';
+import { show as settings } from '@/routes/administration/settings';
+import { index as teams } from '@/routes/administration/teams';
 import type { EmployeeProfile, EmployeeRole, Workspace } from '@/types';
 
 const page = usePage();
-const { t } = useLocale();
+const { locale, t } = useLocale();
 
 defineProps<{
     workspace: Workspace;
     profile: EmployeeProfile | null;
+    managedTeams: { id: number; name: string; members_count: number }[];
 }>();
 
 const titles: Record<Workspace, string> = {
@@ -36,42 +42,100 @@ defineOptions({
         <header class="grid gap-1">
             <h1 class="text-2xl font-semibold">{{ t(titles[workspace]) }}</h1>
             <p class="text-muted-foreground">
-                {{ profile?.organization.name ?? t('No organization assigned') }}
+                {{
+                    profile?.organization.name ?? t('No organization assigned')
+                }}
             </p>
         </header>
 
         <div v-if="profile" class="rounded-xl border bg-card p-4 sm:p-5">
             <template v-if="workspace === 'personal'">
                 <h2 class="mb-3 font-semibold">{{ t('Employee profile') }}</h2>
-                <p class="break-words font-medium">{{ page.props.auth.user.name }}</p>
-                <p class="mb-3 break-all text-sm text-muted-foreground">
+                <p class="font-medium break-words">
+                    {{ page.props.auth.user.name }}
+                </p>
+                <p class="mb-3 text-sm break-all text-muted-foreground">
                     {{ page.props.auth.user.email }}
                 </p>
-                <Badge variant="secondary">{{ t(roleLabels[profile.role]) }}</Badge>
+                <Badge variant="secondary">{{
+                    t(roleLabels[profile.role])
+                }}</Badge>
             </template>
 
             <template v-else-if="workspace === 'team'">
                 <h2 class="font-semibold">{{ t('Managed teams') }}</h2>
-                <p class="mt-1 text-sm text-muted-foreground">{{ t('No teams assigned yet.') }}</p>
+                <ul v-if="managedTeams.length" class="mt-3 divide-y">
+                    <li
+                        v-for="team in managedTeams"
+                        :key="team.id"
+                        class="flex flex-wrap justify-between gap-2 py-2 text-sm"
+                    >
+                        <span class="font-medium">{{ team.name }}</span>
+                        <span class="text-muted-foreground"
+                            >{{ t('Members') }} ·
+                            {{
+                                team.members_count.toLocaleString(locale)
+                            }}</span
+                        >
+                    </li>
+                </ul>
+                <p v-else class="mt-1 text-sm text-muted-foreground">
+                    {{ t('No teams assigned yet.') }}
+                </p>
             </template>
 
             <template v-else>
                 <h2 class="mb-3 font-semibold">{{ t('Organization') }}</h2>
                 <dl class="grid gap-3 text-sm sm:grid-cols-2">
                     <div>
-                        <dt class="text-muted-foreground">{{ t('Organization name') }}</dt>
-                        <dd class="font-medium">{{ profile.organization.name }}</dd>
+                        <dt class="text-muted-foreground">
+                            {{ t('Organization name') }}
+                        </dt>
+                        <dd class="font-medium">
+                            {{ profile.organization.name }}
+                        </dd>
                     </div>
                     <div>
-                        <dt class="text-muted-foreground">{{ t('Time zone') }}</dt>
-                        <dd class="font-medium">{{ profile.organization.timezone }}</dd>
+                        <dt class="text-muted-foreground">
+                            {{ t('Time zone') }}
+                        </dt>
+                        <dd class="font-medium">
+                            {{ profile.organization.timezone }}
+                        </dd>
                     </div>
                 </dl>
+                <nav
+                    :aria-label="t('Administration')"
+                    class="mt-5 flex flex-wrap gap-2"
+                >
+                    <Button variant="outline" as-child
+                        ><Link :href="employees()">{{
+                            t('Employees')
+                        }}</Link></Button
+                    >
+                    <Button variant="outline" as-child
+                        ><Link :href="teams()">{{ t('Teams') }}</Link></Button
+                    >
+                    <Button variant="outline" as-child
+                        ><Link :href="catalog('positions')">{{
+                            t('Positions')
+                        }}</Link></Button
+                    >
+                    <Button variant="outline" as-child
+                        ><Link :href="settings()">{{
+                            t('Organization settings')
+                        }}</Link></Button
+                    >
+                </nav>
             </template>
         </div>
 
         <p v-else class="rounded-xl border bg-card p-4 text-sm">
-            {{ t('Your account needs an employee profile. Contact your organization administrator.') }}
+            {{
+                t(
+                    'Your account needs an employee profile. Contact your organization administrator.',
+                )
+            }}
         </p>
     </section>
 </template>

@@ -1,0 +1,268 @@
+<script setup lang="ts">
+import { Link, useForm } from '@inertiajs/vue3';
+import AdminField from '@/components/administration/AdminField.vue';
+import AdminSection from '@/components/administration/AdminSection.vue';
+import AdminSelect from '@/components/administration/AdminSelect.vue';
+import InputError from '@/components/InputError.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useLocale } from '@/composables/useLocale';
+import { index, store, update } from '@/routes/administration/employees';
+import { roleLabels } from '@/types/administration';
+import type { Employee, Location, NamedEntry } from '@/types/administration';
+
+const props = defineProps<{
+    employee: Employee | null;
+    positions: NamedEntry[];
+    locations: Location[];
+    contractTypes: NamedEntry[];
+    teams: NamedEntry[];
+}>();
+
+const { t } = useLocale();
+const form = useForm({
+    name: props.employee?.user.name ?? '',
+    email: props.employee?.user.email ?? '',
+    role: props.employee?.role ?? 'employee',
+    is_active: props.employee?.is_active === false ? '0' : '1',
+    position_id: props.employee?.position_id ?? null,
+    location_id: props.employee?.location_id ?? null,
+    contract_type_id: props.employee?.contract_type_id ?? null,
+    hired_on: props.employee?.hired_on ?? '',
+    team_ids: props.employee?.teams.map((team) => team.id) ?? [],
+});
+
+function save() {
+    if (props.employee) {
+        form.patch(update(props.employee.id).url, {
+            preserveScroll: true,
+            preserveState: 'errors',
+        });
+    } else {
+        form.post(store().url, { preserveState: 'errors' });
+    }
+}
+</script>
+
+<template>
+    <AdminSection
+        :title="employee?.user.name ?? t('Add employee')"
+        section="employees"
+    >
+        <template #actions>
+            <Button variant="outline" as-child
+                ><Link :href="index()">{{
+                    t('Back to employees')
+                }}</Link></Button
+            >
+        </template>
+
+        <form class="grid max-w-3xl gap-5" @submit.prevent="save">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5">
+                <h2 class="font-semibold">{{ t('Account') }}</h2>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <AdminField
+                        id="name"
+                        :label="t('Name')"
+                        :error="form.errors.name"
+                        v-slot="{ errorId }"
+                    >
+                        <Input
+                            id="name"
+                            v-model="form.name"
+                            required
+                            maxlength="255"
+                            :aria-describedby="errorId"
+                        />
+                    </AdminField>
+                    <AdminField
+                        id="email"
+                        :label="t('Email')"
+                        :error="form.errors.email"
+                        v-slot="{ errorId }"
+                    >
+                        <Input
+                            id="email"
+                            v-model="form.email"
+                            type="email"
+                            required
+                            maxlength="255"
+                            :aria-describedby="errorId"
+                        />
+                    </AdminField>
+                    <AdminField
+                        id="role"
+                        :label="t('Role')"
+                        :error="form.errors.role"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="role"
+                            v-model="form.role"
+                            :aria-describedby="errorId"
+                        >
+                            <option
+                                v-for="(label, role) in roleLabels"
+                                :key="role"
+                                :value="role"
+                            >
+                                {{ t(label) }}
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        id="status"
+                        :label="t('Status')"
+                        :error="form.errors.is_active"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="status"
+                            v-model="form.is_active"
+                            :aria-describedby="errorId"
+                        >
+                            <option value="1">{{ t('Active') }}</option>
+                            <option value="0">{{ t('Inactive') }}</option>
+                        </AdminSelect>
+                    </AdminField>
+                </div>
+                <p v-if="!employee" class="text-sm text-muted-foreground">
+                    {{
+                        t(
+                            'The employee sets their first password using the password reset link on the sign-in page.',
+                        )
+                    }}
+                </p>
+            </section>
+
+            <section class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5">
+                <h2 class="font-semibold">{{ t('Employment') }}</h2>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <AdminField
+                        id="position"
+                        :label="t('Position')"
+                        :error="form.errors.position_id"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="position"
+                            v-model="form.position_id"
+                            :aria-describedby="errorId"
+                        >
+                            <option :value="null">{{ t('Unassigned') }}</option>
+                            <option
+                                v-for="position in positions"
+                                :key="position.id"
+                                :value="position.id"
+                            >
+                                {{ position.name }}
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        id="location"
+                        :label="t('Location')"
+                        :error="form.errors.location_id"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="location"
+                            v-model="form.location_id"
+                            :aria-describedby="errorId"
+                        >
+                            <option :value="null">{{ t('Unassigned') }}</option>
+                            <option
+                                v-for="location in locations"
+                                :key="location.id"
+                                :value="location.id"
+                            >
+                                {{ location.name }} ({{ location.timezone }})
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        id="contract"
+                        :label="t('Contract type')"
+                        :error="form.errors.contract_type_id"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="contract"
+                            v-model="form.contract_type_id"
+                            :aria-describedby="errorId"
+                        >
+                            <option :value="null">{{ t('Unassigned') }}</option>
+                            <option
+                                v-for="contract in contractTypes"
+                                :key="contract.id"
+                                :value="contract.id"
+                            >
+                                {{ contract.name }}
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        id="hired-on"
+                        :label="t('Hire date')"
+                        :error="form.errors.hired_on"
+                        v-slot="{ errorId }"
+                    >
+                        <Input
+                            id="hired-on"
+                            v-model="form.hired_on"
+                            type="date"
+                            :aria-describedby="errorId"
+                        />
+                    </AdminField>
+                </div>
+                <fieldset class="grid gap-2">
+                    <legend class="mb-2 text-sm font-medium">
+                        {{ t('Teams') }}
+                    </legend>
+                    <label
+                        v-for="team in teams"
+                        :key="team.id"
+                        class="flex items-center gap-2 text-sm"
+                    >
+                        <input
+                            v-model="form.team_ids"
+                            type="checkbox"
+                            class="size-4 accent-primary"
+                            :value="team.id"
+                        />
+                        {{ team.name }}
+                        <Badge
+                            v-if="
+                                employee?.teams.some(
+                                    (item) =>
+                                        item.id === team.id &&
+                                        item.pivot.is_manager,
+                                )
+                            "
+                            variant="secondary"
+                            >{{ t('Team manager') }}</Badge
+                        >
+                    </label>
+                    <p
+                        v-if="!teams.length"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ t('No teams yet.') }}
+                    </p>
+                    <InputError :message="form.errors.team_ids" />
+                    <InputError
+                        v-for="(error, key) in form.errors"
+                        v-show="String(key).startsWith('team_ids.')"
+                        :key="key"
+                        :message="error"
+                    />
+                </fieldset>
+            </section>
+
+            <Button type="submit" class="w-fit" :disabled="form.processing">{{
+                t(employee ? 'Save changes' : 'Create account')
+            }}</Button>
+        </form>
+    </AdminSection>
+</template>

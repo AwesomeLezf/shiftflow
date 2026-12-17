@@ -30,6 +30,10 @@ class WorkspaceController extends Controller
 
         return Inertia::render('Dashboard', [
             'workspace' => $workspace,
+            'managedTeams' => $workspace === 'team'
+                ? $profile?->teams()->where('teams.organization_id', $profile->organization_id)
+                    ->wherePivot('is_manager', true)->withCount('members')->orderBy('name')->get()
+                : [],
             'profile' => $profile === null ? null : [
                 'role' => $profile->role->value,
                 'organization' => [

@@ -1,10 +1,16 @@
 <?php
 
 return [
+    'array' => 'Pole :attribute musi zawierać listę.',
+    'boolean' => 'Wybierz prawidłową wartość pola :attribute.',
     'confirmed' => 'Potwierdzenie pola :attribute nie jest zgodne.',
     'current_password' => 'Hasło jest nieprawidłowe.',
+    'date_format' => 'Pole :attribute musi mieć format :format.',
+    'distinct' => 'Usuń powtórzoną wartość pola :attribute.',
     'email' => 'Podaj poprawny adres e-mail.',
     'enum' => 'Nieprawidłowa wartość pola :attribute.',
+    'exists' => 'Wybrana wartość pola :attribute jest niedostępna.',
+    'integer' => 'Pole :attribute musi zawierać liczbę całkowitą.',
     'lowercase' => 'Pole :attribute musi zawierać małe litery.',
     'min' => [
         'string' => 'Pole :attribute musi zawierać co najmniej :min znaków.',
@@ -19,8 +25,10 @@ return [
         'symbols' => 'Pole :attribute musi zawierać co najmniej jeden znak specjalny.',
         'uncompromised' => 'To hasło pojawiło się w wycieku danych. Wybierz inne.',
     ],
+    'present' => 'Pole :attribute musi być obecne.',
     'required' => 'Uzupełnij pole :attribute.',
     'string' => 'Pole :attribute musi zawierać tekst.',
+    'timezone' => 'Wybierz prawidłową strefę czasową.',
     'unique' => 'Wartość pola :attribute jest już zajęta.',
     'attributes' => [
         'email' => 'adres e-mail',
@@ -29,5 +37,18 @@ return [
         'password' => 'hasło',
         'current_password' => 'obecne hasło',
         'token' => 'token',
+        'role' => 'rola',
+        'is_active' => 'status',
+        'position_id' => 'stanowisko',
+        'location_id' => 'lokalizacja',
+        'contract_type_id' => 'typ umowy',
+        'hired_on' => 'data zatrudnienia',
+        'team_ids' => 'zespoły',
+        'team_ids.*' => 'zespół',
+        'member_ids' => 'członkowie',
+        'member_ids.*' => 'członek zespołu',
+        'manager_ids' => 'menedżerowie',
+        'manager_ids.*' => 'menedżer zespołu',
+        'timezone' => 'strefa czasowa',
     ],
 ];
