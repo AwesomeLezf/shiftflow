@@ -3,12 +3,14 @@ import {
     Building2,
     CalendarDays,
     ClipboardCheck,
+    ContactRound,
     UserRound,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { index as approvals } from '@/routes/approvals';
+import { index as people } from '@/routes/people';
 import { show as teamCalendar } from '@/routes/team-calendar';
 import type { NavItem } from '@/types';
 
@@ -37,6 +39,14 @@ export function useWorkspaceNavigation() {
                 title: t('Team calendar'),
                 href: teamCalendar().url,
                 icon: CalendarDays,
+            });
+        }
+
+        if (page.props.auth.canViewPeople) {
+            links.push({
+                title: t('People'),
+                href: people().url,
+                icon: ContactRound,
             });
         }
 

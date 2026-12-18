@@ -60,6 +60,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'workspaces' => $workspaces,
+                'canViewPeople' => $user?->employeeProfile?->is_active === true,
                 'canViewTeamCalendar' => $user?->employeeProfile?->is_active === true,
                 'canViewApprovals' => fn () => $user?->can('view-approvals') ?? false,
             ],

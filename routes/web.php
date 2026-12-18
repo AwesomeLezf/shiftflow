@@ -17,6 +17,7 @@ use App\Http\Controllers\LeaveBalanceController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\LeaveWithdrawalController;
 use App\Http\Controllers\NotificationInboxController;
+use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\TeamCalendarController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('team', [WorkspaceController::class, 'team'])
         ->can('view-team-workspace')
         ->name('team.workspace');
+    Route::get('people', [PeopleController::class, 'index'])->name('people.index');
+    Route::get('people/{person}', [PeopleController::class, 'show'])->whereNumber('person')->name('people.show');
     Route::get('team-calendar', [TeamCalendarController::class, 'show'])->name('team-calendar.show');
     Route::get('team-calendar/events', [TeamCalendarController::class, 'events'])->name('team-calendar.events');
 
