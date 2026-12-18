@@ -42,7 +42,7 @@ class LeaveBalance extends Model
     /** @return HasManyThrough<LeaveUsage, LeaveReservation, $this> */
     public function usages(): HasManyThrough
     {
-        return $this->hasManyThrough(LeaveUsage::class, LeaveReservation::class);
+        return $this->hasManyThrough(LeaveUsage::class, LeaveReservation::class)->whereDoesntHave('refund');
     }
 
     /** @return HasMany<LeaveBalanceEntry, $this> */

@@ -44,22 +44,35 @@ class LeaveBalanceHistory
             NULL as reason, NULL as actor, request.id as request_id, 3 as sequence");
 
         $released = (clone $reservations)
-            ->leftJoin('leave_approval_steps as step', 'step.leave_request_id', '=', 'request.id')
+            ->leftJoin('leave_approval_steps as step', fn ($join) => $join
+                ->on('step.leave_request_id', '=', 'request.id')->where('step.is_current', true))
             ->leftJoin('users as actor', 'actor.id', '=', 'step.decided_by_user_id')
-            ->whereIn('request.status', [LeaveRequestStatus::Approved, LeaveRequestStatus::Rejected])
-            ->selectRaw("reservation.id, 'release' as kind, COALESCE(step.decided_at, request.updated_at) as occurred_at,
-                CAST(NULL AS DATE) as effective_on, reservation.amount_hundredths, NULL as reason, actor.name as actor,
+            ->leftJoin('leave_usages as usage_on_approval', 'usage_on_approval.leave_reservation_id', '=', 'reservation.id')
+            ->leftJoin('users as withdrawer', 'withdrawer.id', '=', 'request.withdrawn_by_user_id')
+            ->whereIn('request.status', [LeaveRequestStatus::Approved, LeaveRequestStatus::Rejected, LeaveRequestStatus::Withdrawn, LeaveRequestStatus::Cancelled])
+            ->selectRaw("reservation.id, 'release' as kind, CASE WHEN request.status = 'withdrawn' THEN request.withdrawn_at
+                    ELSE COALESCE(step.decided_at, usage_on_approval.created_at, request.updated_at) END as occurred_at,
+                CAST(NULL AS DATE) as effective_on, reservation.amount_hundredths, NULL as reason,
+                CASE WHEN request.status = 'withdrawn' THEN withdrawer.name ELSE actor.name END as actor,
                 request.id as request_id, 4 as sequence");
 
         $used = (clone $reservations)
             ->join('leave_usages as usage', 'usage.leave_reservation_id', '=', 'reservation.id')
-            ->leftJoin('leave_approval_steps as step', 'step.leave_request_id', '=', 'request.id')
+            ->leftJoin('leave_approval_steps as step', fn ($join) => $join
+                ->on('step.leave_request_id', '=', 'request.id')->where('step.is_current', true))
             ->leftJoin('users as actor', 'actor.id', '=', 'step.decided_by_user_id')
             ->selectRaw("usage.id, 'usage' as kind, usage.created_at as occurred_at, CAST(NULL AS DATE) as effective_on,
                 -usage.amount_hundredths as amount_hundredths, NULL as reason, actor.name as actor,
                 request.id as request_id, 5 as sequence");
 
-        return DB::query()->fromSub($entries->unionAll($opening)->unionAll($held)->unionAll($released)->unionAll($used), 'history')
+        $refunded = (clone $reservations)
+            ->join('leave_usages as usage', 'usage.leave_reservation_id', '=', 'reservation.id')
+            ->join('leave_refunds as refund', 'refund.leave_usage_id', '=', 'usage.id')
+            ->leftJoin('users as actor', 'actor.id', '=', 'request.withdrawn_by_user_id')
+            ->selectRaw("refund.id, 'refund' as kind, refund.created_at as occurred_at, CAST(NULL AS DATE) as effective_on,
+                usage.amount_hundredths, NULL as reason, actor.name as actor, request.id as request_id, 6 as sequence");
+
+        return DB::query()->fromSub($entries->unionAll($opening)->unionAll($held)->unionAll($released)->unionAll($used)->unionAll($refunded), 'history')
             ->orderByDesc('occurred_at')->orderByDesc('sequence')->orderByDesc('id')->paginate(20);
     }
 }

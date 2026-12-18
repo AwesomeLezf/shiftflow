@@ -71,6 +71,8 @@ export const requestStatusLabels = {
     pending: 'Pending',
     approved: 'Approved',
     rejected: 'Rejected',
+    withdrawn: 'Withdrawn',
+    cancelled: 'Cancelled',
 };
 
 export type LeaveRequestStatus = keyof typeof requestStatusLabels;
@@ -103,6 +105,7 @@ export type LeaveRequestDetails = LeaveRequestListItem & {
     working_days: number;
     minutes_per_day: number | null;
     created_at: string;
+    withdrawn_at: string | null;
     substitute: { user: NamedEntry } | null;
     leave_approval_workflow_version_id: number | null;
     approval_step: LeaveApprovalStep | null;
@@ -111,7 +114,10 @@ export type LeaveRequestDetails = LeaveRequestListItem & {
         id: number;
         amount_hundredths: number;
         balance: { year: number; leave_type: NamedEntry };
-        usage: { amount_hundredths: number } | null;
+        usage: {
+            amount_hundredths: number;
+            refund: { id: number } | null;
+        } | null;
     }[];
 };
 
@@ -137,6 +143,7 @@ export const balanceEventLabels = {
     adjustment: 'Manual adjustment',
     reservation: 'Reserved',
     release: 'Reservation released',
+    refund: 'Leave refunded',
     usage: 'Used',
 };
 

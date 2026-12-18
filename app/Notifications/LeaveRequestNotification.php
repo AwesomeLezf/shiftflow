@@ -19,6 +19,7 @@ class LeaveRequestNotification extends Notification implements ShouldQueue
     public function __construct(
         public readonly int $leaveRequestId,
         public readonly LeaveNotificationKind $kind,
+        public readonly ?int $stepId = null,
     ) {
         $this->afterCommit();
     }
@@ -51,9 +52,14 @@ class LeaveRequestNotification extends Notification implements ShouldQueue
             return false;
         }
 
-        $query = $this->kind === LeaveNotificationKind::ApprovalRequested
-            ? LeaveRequest::query()->assignedTo($profile)->awaitingDecision()
-            : $profile->leaveRequests()->getQuery();
+        $query = match ($this->kind) {
+            LeaveNotificationKind::ApprovalRequested, LeaveNotificationKind::ApprovalReminder => LeaveRequest::query()
+                ->assignedTo($profile)->awaitingDecision()
+                ->when($this->stepId !== null, fn ($query) => $query
+                    ->whereHas('approvalStep', fn ($step) => $step->whereKey($this->stepId))),
+            LeaveNotificationKind::Withdrawn => LeaveRequest::query()->visibleTo($profile),
+            default => $profile->leaveRequests()->getQuery(),
+        };
 
         return $query->whereKey($this->leaveRequestId)->exists();
     }

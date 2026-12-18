@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
 import { decide, index as approvals } from '@/routes/approvals';
+import { store as withdraw } from '@/routes/leave-requests/withdrawal';
 import { index as myRequests } from '@/routes/leave-requests';
 import { show as downloadAttachment } from '@/routes/leave-requests/attachments';
 import { requestStatusLabels, unitLabels } from '@/types/leave';
@@ -16,6 +17,7 @@ import type { LeaveRequestDetails } from '@/types/leave';
 const props = defineProps<{
     leaveRequest: LeaveRequestDetails;
     canDecide: boolean;
+    canWithdraw: boolean;
     reason: string | null;
     attachments: { id: number; name: string }[];
 }>();
@@ -35,6 +37,18 @@ const form = useForm({
     comment: '',
     step_id: null as number | null,
 });
+
+const confirmingWithdrawal = ref(false);
+const withdrawal = useForm({ withdrawal: '' });
+
+function withdrawRequest() {
+    withdrawal.post(withdraw(props.leaveRequest.id).url, {
+        preserveScroll: true,
+        onSuccess: () => {
+            confirmingWithdrawal.value = false;
+        },
+    });
+}
 
 function submit(decision: 'approved' | 'rejected') {
     form.decision = decision;
@@ -239,7 +253,7 @@ function submit(decision: 'approved' | 'rejected') {
                         {{
                             t(
                                 step.status === 'pending' && !step.is_current
-                                    ? leaveRequest.status === 'rejected'
+                                    ? leaveRequest.status !== 'pending'
                                         ? 'Not reached'
                                         : 'Waiting for previous step'
                                     : requestStatusLabels[step.status],
@@ -272,7 +286,66 @@ function submit(decision: 'approved' | 'rejected') {
                 >
                     {{ t('Approved automatically') }}
                 </li>
+                <li v-if="leaveRequest.withdrawn_at" class="grid gap-1">
+                    <span class="font-medium">{{
+                        t(requestStatusLabels[leaveRequest.status])
+                    }}</span>
+                    <time
+                        :datetime="leaveRequest.withdrawn_at"
+                        class="text-muted-foreground"
+                        >{{
+                            eventDate.format(
+                                new Date(leaveRequest.withdrawn_at),
+                            )
+                        }}</time
+                    >
+                </li>
             </ol>
+        </section>
+
+        <section
+            v-if="canWithdraw"
+            class="grid gap-3 rounded-xl border bg-card p-4 sm:p-5"
+        >
+            <Button
+                v-if="!confirmingWithdrawal"
+                class="w-fit"
+                variant="outline"
+                @click="confirmingWithdrawal = true"
+            >
+                {{
+                    t(
+                        leaveRequest.status === 'approved'
+                            ? 'Cancel approved leave'
+                            : 'Withdraw request',
+                    )
+                }}
+            </Button>
+            <div v-else class="grid gap-3">
+                <p class="text-sm">
+                    {{
+                        t(
+                            leaveRequest.status === 'approved'
+                                ? 'Cancel this leave and return the used balance?'
+                                : 'Withdraw this request and release its reservation?',
+                        )
+                    }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        variant="destructive"
+                        :disabled="withdrawal.processing"
+                        @click="withdrawRequest"
+                        >{{ t('Confirm withdrawal') }}</Button
+                    >
+                    <Button
+                        variant="outline"
+                        @click="confirmingWithdrawal = false"
+                        >{{ t('Keep request') }}</Button
+                    >
+                </div>
+            </div>
+            <InputError :message="withdrawal.errors.withdrawal" />
         </section>
 
         <InputError :message="form.errors.decision ?? form.errors.step_id" />

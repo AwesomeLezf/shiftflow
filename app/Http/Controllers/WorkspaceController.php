@@ -36,6 +36,7 @@ class WorkspaceController extends Controller
         return Inertia::render('Dashboard', [
             'workspace' => $workspace,
             'leaveOverview' => $workspace === 'personal' && $profile !== null ? $this->leaveOverview($profile) : null,
+            'coverage' => $workspace === 'personal' && $profile !== null ? $this->coverage($profile) : [],
             'teamPendingApprovals' => $workspace === 'team' && $profile !== null
                 ? LeaveRequest::query()->assignedTo($profile)->awaitingDecision()->count()
                 : null,
@@ -51,6 +52,25 @@ class WorkspaceController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /** @return list<array{id: int, name: string, starts_on: string, ends_on: string}> */
+    private function coverage(EmployeeProfile $profile): array
+    {
+        $utc = Date::now('UTC');
+        $requests = LeaveRequest::query()->inOrganization($profile->organization_id)
+            ->where('substitute_profile_id', $profile->id)->where('status', LeaveRequestStatus::Approved)
+            ->where('starts_on', '<=', $utc->addDay()->toDateString())->where('ends_on', '>=', $utc->subDay()->toDateString())
+            ->with('employee.user:id,name')->orderBy('ends_on')->orderBy('id')->get();
+
+        return array_values($requests->filter(function (LeaveRequest $leave) use ($utc): bool {
+            $today = $utc->setTimezone($leave->timezone)->toDateString();
+
+            return $leave->starts_on <= $today && $leave->ends_on >= $today;
+        })->map(fn (LeaveRequest $leave) => [
+            'id' => $leave->id, 'name' => $leave->employee->user->name,
+            'starts_on' => $leave->starts_on, 'ends_on' => $leave->ends_on,
+        ])->all());
     }
 
     /**

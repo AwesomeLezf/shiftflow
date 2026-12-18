@@ -62,6 +62,7 @@ class LeaveRequestController extends Controller
             'reservations.balance:id,year,leave_type_id',
             'reservations.balance.leaveType:id,name',
             'reservations.usage:id,leave_reservation_id,amount_hundredths',
+            'reservations.usage.refund:id,leave_usage_id',
         ]);
 
         return Inertia::render('leave/RequestDetails', [
@@ -69,6 +70,7 @@ class LeaveRequestController extends Controller
             'reason' => $isOwner || $leave->share_reason ? $leave->reason : null,
             'attachments' => $leave->attachments()->get(['id', 'name']),
             'canDecide' => $canDecide,
+            'canWithdraw' => $isOwner && $leave->canWithdraw(),
         ]);
     }
 

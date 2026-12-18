@@ -8,6 +8,8 @@ enum LeaveNotificationKind: string
     case ApprovalRequested = 'approval_requested';
     case Approved = 'approved';
     case Rejected = 'rejected';
+    case Withdrawn = 'withdrawn';
+    case ApprovalReminder = 'approval_reminder';
 
     public function title(): string
     {

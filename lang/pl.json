@@ -491,5 +491,17 @@
     "Request warnings": "Ostrzeżenia dotyczące wniosku",
     "Hidden": "Ukryty",
     "Optional": "Opcjonalny",
-    "Required": "Wymagany"
+    "Required": "Wymagany",
+    "Withdrawn": "Wycofany",
+    "Cancelled": "Anulowany",
+    "Leave refunded": "Zwrócono saldo",
+    "Leave request updated.": "Zaktualizowano wniosek.",
+    "Only pending requests and approved leave that has not started can be withdrawn.": "Można wycofać oczekujący wniosek lub anulować zatwierdzoną nieobecność przed jej rozpoczęciem.",
+    "Current coverage assignments": "Bieżące zastępstwa",
+    "Cancel approved leave": "Anuluj zatwierdzoną nieobecność",
+    "Withdraw request": "Wycofaj wniosek",
+    "Cancel this leave and return the used balance?": "Anulować tę nieobecność i zwrócić wykorzystane saldo?",
+    "Withdraw this request and release its reservation?": "Wycofać ten wniosek i zwolnić rezerwację?",
+    "Confirm withdrawal": "Potwierdź wycofanie",
+    "Keep request": "Zachowaj wniosek"
 }

@@ -15,6 +15,7 @@ use App\Http\Controllers\LanguagePreferenceController;
 use App\Http\Controllers\LeaveApprovalController;
 use App\Http\Controllers\LeaveBalanceController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\LeaveWithdrawalController;
 use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\TeamCalendarController;
 use App\Http\Controllers\WorkspaceController;
@@ -38,6 +39,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [LeaveRequestController::class, 'store'])->name('store');
         Route::get('{leaveRequest}/attachments/{attachment}', [LeaveRequestController::class, 'attachment'])
             ->whereNumber(['leaveRequest', 'attachment'])->name('attachments.show');
+        Route::post('{leaveRequest}/withdrawal', [LeaveWithdrawalController::class, 'store'])
+            ->whereNumber('leaveRequest')->name('withdrawal.store');
         Route::get('{leaveRequest}', [LeaveRequestController::class, 'show'])->whereNumber('leaveRequest')->name('show');
     });
     Route::get('balances', [LeaveBalanceController::class, 'index'])->name('balances.index');

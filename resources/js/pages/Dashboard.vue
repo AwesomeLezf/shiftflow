@@ -4,6 +4,7 @@ import { ref, watch } from 'vue';
 import LeaveOverviewCard from '@/components/leave/LeaveOverview.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
 import { show as requestDetails } from '@/routes/leave-requests';
 import { index as approvals } from '@/routes/approvals';
@@ -28,10 +29,17 @@ watch(
     { immediate: true },
 );
 const { locale, t } = useLocale();
+const { formatDate } = useLeaveFormat();
 
 defineProps<{
     workspace: Workspace;
     leaveOverview: LeaveOverview | null;
+    coverage: {
+        id: number;
+        name: string;
+        starts_on: string;
+        ends_on: string;
+    }[];
     teamPendingApprovals: number | null;
     profile: EmployeeProfile | null;
     managedTeams: { id: number; name: string; members_count: number }[];
@@ -199,6 +207,22 @@ defineOptions({
                 }}</Link></Button
             >
         </div>
+        <section
+            v-if="coverage.length"
+            class="grid gap-3 rounded-xl border bg-card p-4"
+        >
+            <h2 class="font-semibold">
+                {{ t('Current coverage assignments') }}
+            </h2>
+            <ul class="grid gap-2 text-sm">
+                <li v-for="item in coverage" :key="item.id">
+                    {{ item.name }} · {{ formatDate(item.starts_on)
+                    }}<template v-if="item.starts_on !== item.ends_on">
+                        – {{ formatDate(item.ends_on) }}</template
+                    >
+                </li>
+            </ul>
+        </section>
         <LeaveOverviewCard v-if="leaveOverview" :overview="leaveOverview" />
     </section>
 </template>

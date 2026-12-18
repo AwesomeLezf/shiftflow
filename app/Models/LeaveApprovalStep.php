@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property LeaveRequestStatus $status
  * @property Routing|null $routing
  */
-#[Fillable(['approver_profile_id', 'status', 'decided_by_user_id', 'comment', 'decided_at', 'position', 'is_current', 'activated_at', 'routing'])]
+#[Fillable(['approver_profile_id', 'status', 'decided_by_user_id', 'comment', 'decided_at', 'position', 'is_current', 'activated_at', 'routing', 'reminded_at'])]
 class LeaveApprovalStep extends Model
 {
     protected $hidden = ['routing'];

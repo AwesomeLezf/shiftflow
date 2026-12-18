@@ -7,4 +7,6 @@ enum LeaveRequestStatus: string
     case Pending = 'pending';
     case Approved = 'approved';
     case Rejected = 'rejected';
+    case Withdrawn = 'withdrawn';
+    case Cancelled = 'cancelled';
 }

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Date;
 
 /**
  * @property LeaveUnit $unit
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'leave_type_id', 'starts_on', 'ends_on', 'timezone', 'unit', 'working_days',
-    'minutes_per_day', 'amount_hundredths', 'status', 'substitute_profile_id', 'leave_approval_workflow_version_id', 'reason', 'share_reason',
+    'minutes_per_day', 'amount_hundredths', 'status', 'substitute_profile_id', 'leave_approval_workflow_version_id', 'reason', 'share_reason', 'withdrawn_at', 'withdrawn_by_user_id',
 ])]
 class LeaveRequest extends Model
 {
@@ -100,6 +101,12 @@ class LeaveRequest extends Model
             ->whereHas('approvalStep', fn (Builder $step) => $step->where('status', LeaveRequestStatus::Pending));
     }
 
+    public function canWithdraw(): bool
+    {
+        return $this->status === LeaveRequestStatus::Pending
+            || ($this->status === LeaveRequestStatus::Approved && $this->starts_on > Date::now($this->timezone)->toDateString());
+    }
+
     protected function casts(): array
     {
         return [
@@ -107,6 +114,7 @@ class LeaveRequest extends Model
             'status' => LeaveRequestStatus::class,
             'working_days' => 'integer',
             'share_reason' => 'boolean',
+            'withdrawn_at' => 'datetime',
             'minutes_per_day' => 'integer',
             'amount_hundredths' => 'integer',
         ];
