@@ -70,7 +70,7 @@ class LeaveWithdrawalTest extends TestCase
         $this->travel(25)->hours();
         $this->artisan('leave:remind-approvers')->expectsOutput('Reminded approvers for 1 steps.')->assertSuccessful();
         $this->artisan('leave:remind-approvers')->expectsOutput('Reminded approvers for 0 steps.')->assertSuccessful();
-        $this->assertSame(1, $admin->user->notifications()->where('data->kind', 'approval_reminder')->count());
+        $this->assertSame(1, $admin->user->notifications()->get()->where('data.kind', 'approval_reminder')->count());
         $this->post(route('leave-requests.withdrawal.store', $leave))->assertRedirect();
         $this->artisan('leave:remind-approvers')->expectsOutput('Reminded approvers for 0 steps.')->assertSuccessful();
     }
