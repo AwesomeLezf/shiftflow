@@ -590,5 +590,9 @@
     "Open team calendar": "Otwórz kalendarz zespołu",
     "Review requests and see who is available.": "Sprawdzaj wnioski i dostępność zespołu.",
     "Review requests": "Rozpatrz wnioski",
-    "Manage employees": "Zarządzaj pracownikami"
+    "Manage employees": "Zarządzaj pracownikami",
+    "Review requests assigned to you.": "Rozpatruj wnioski przypisane do Ciebie.",
+    "Request queue": "Kolejka wniosków",
+    "Step :position of :total": "Etap :position z :total",
+    "View request details": "Pokaż szczegóły wniosku"
 }

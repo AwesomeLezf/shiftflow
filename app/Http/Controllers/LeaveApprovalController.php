@@ -24,7 +24,9 @@ class LeaveApprovalController extends Controller
 
         return Inertia::render('leave/Approvals', [
             'requests' => LeaveRequest::query()->assignedTo($profile)->awaitingDecision()
-                ->with(['employee:id,user_id', 'employee.user:id,name', 'leaveType:id,name'])
+                ->where('employee_profile_id', '!=', $profile->id)
+                ->with(['employee:id,user_id', 'employee.user:id,name', 'leaveType:id,name', 'approvalStep:id,leave_request_id,position'])
+                ->withCount('approvalSteps')
                 ->oldest('id')->paginate(20),
         ]);
     }
@@ -55,6 +57,7 @@ class LeaveApprovalController extends Controller
                 'decision' => ['required', Rule::in([LeaveRequestStatus::Approved->value, LeaveRequestStatus::Rejected->value])],
                 'comment' => ['nullable', 'string', 'max:1000'],
                 'step_id' => [$leave->leave_approval_workflow_version_id === null ? 'nullable' : 'required', 'integer'],
+                'return_to_queue' => ['sometimes', 'boolean'],
             ]);
 
             if (isset($data['step_id']) && (int) $data['step_id'] !== $step->id) {
@@ -101,6 +104,8 @@ class LeaveApprovalController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Approval decision saved.')]);
 
-        return to_route('leave-requests.show', $leaveRequest);
+        return $request->boolean('return_to_queue')
+            ? to_route('approvals.index')
+            : to_route('leave-requests.show', $leaveRequest);
     }
 }

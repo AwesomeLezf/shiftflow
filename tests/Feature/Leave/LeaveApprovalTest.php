@@ -82,8 +82,9 @@ class LeaveApprovalTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('comment');
         $this->assertSame(LeaveRequestStatus::Pending, $leave->fresh()->status);
 
-        $this->patch(route('approvals.decide', $leave), ['decision' => 'rejected', 'comment' => 'No cover that day.'])
-            ->assertRedirect(route('leave-requests.show', $leave));
+        $this->patch(route('approvals.decide', $leave), [
+            'decision' => 'rejected', 'comment' => 'No cover that day.', 'return_to_queue' => true,
+        ])->assertRedirect(route('approvals.index'));
         $this->assertSame(LeaveRequestStatus::Rejected, $leave->fresh()->status);
         $this->assertSame('No cover that day.', $leave->approvalStep->comment);
         $this->assertSame(0, $balance->pendingReservations()->count());
@@ -129,7 +130,10 @@ class LeaveApprovalTest extends TestCase
         $type->update(['approver_profile_id' => $otherManager->id]);
         $this->actingAs($assigned->user)->get(route('approvals.index'))
             ->assertInertia(fn (Assert $page) => $page->component('leave/Approvals', false)->has('requests.data', 2)
-                ->where('requests.data.0.id', $leave->id)->where('auth.canViewApprovals', true));
+                ->where('requests.data.0.id', $leave->id)
+                ->where('requests.data.0.approval_step.id', $leave->approvalStep->id)
+                ->where('requests.data.0.approval_steps_count', 1)
+                ->where('auth.canViewApprovals', true));
         $this->get(route('leave-requests.show', $leave))->assertInertia(fn (Assert $page) => $page->where('canDecide', true));
         $this->get(route('leave-requests.show', $outsideLeave))->assertNotFound();
         $this->patch(route('approvals.decide', $leave), ['decision' => 'approved'])->assertRedirect(route('leave-requests.show', $leave));

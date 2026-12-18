@@ -14,10 +14,10 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import ApprovalDecisionForm from '@/components/leave/ApprovalDecisionForm.vue';
 import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
-import { decide, index as approvals } from '@/routes/approvals';
+import { index as approvals } from '@/routes/approvals';
 import { store as withdraw } from '@/routes/leave-requests/withdrawal';
 import { index as myRequests } from '@/routes/leave-requests';
 import { show as downloadAttachment } from '@/routes/leave-requests/attachments';
@@ -42,12 +42,6 @@ const eventDate = computed(
             timeZone: props.leaveRequest.timezone,
         }),
 );
-const form = useForm({
-    decision: 'approved' as 'approved' | 'rejected',
-    comment: '',
-    step_id: null as number | null,
-});
-
 const confirmingWithdrawal = ref(false);
 const withdrawal = useForm({ withdrawal: '' });
 
@@ -57,15 +51,6 @@ function withdrawRequest() {
         onSuccess: () => {
             confirmingWithdrawal.value = false;
         },
-    });
-}
-
-function submit(decision: 'approved' | 'rejected') {
-    form.decision = decision;
-    form.step_id = props.leaveRequest.approval_step?.id ?? null;
-    form.patch(decide(props.leaveRequest.id).url, {
-        preserveScroll: true,
-        onSuccess: () => form.reset('comment'),
     });
 }
 </script>
@@ -357,50 +342,16 @@ function submit(decision: 'approved' | 'rejected') {
             </DialogContent>
         </Dialog>
 
-        <InputError :message="form.errors.decision ?? form.errors.step_id" />
         <section
             v-if="canDecide"
             class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5"
         >
             <h2 class="font-semibold">{{ t('Make a decision') }}</h2>
-            <form class="grid gap-3" @submit.prevent>
-                <div class="grid gap-2">
-                    <Label for="approval-comment">{{
-                        t('Comment (optional)')
-                    }}</Label>
-                    <textarea
-                        id="approval-comment"
-                        v-model="form.comment"
-                        rows="3"
-                        maxlength="1000"
-                        :aria-describedby="
-                            form.errors.comment
-                                ? 'approval-comment-error'
-                                : undefined
-                        "
-                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-ring"
-                    />
-                    <InputError
-                        id="approval-comment-error"
-                        :message="form.errors.comment"
-                    />
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <Button
-                        type="button"
-                        :disabled="form.processing"
-                        @click="submit('approved')"
-                        >{{ t('Approve request') }}</Button
-                    >
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        :disabled="form.processing"
-                        @click="submit('rejected')"
-                        >{{ t('Reject request') }}</Button
-                    >
-                </div>
-            </form>
+            <ApprovalDecisionForm
+                :key="leaveRequest.id"
+                :request-id="leaveRequest.id"
+                :step-id="leaveRequest.approval_step?.id ?? null"
+            />
         </section>
     </section>
 </template>
