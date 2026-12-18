@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Administration\ApprovalWorkflowController;
 use App\Http\Controllers\Administration\EmployeeController;
 use App\Http\Controllers\Administration\HolidayCalendarController;
 use App\Http\Controllers\Administration\LeavePolicyController;
@@ -90,6 +91,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::post('{calendar}/days', [HolidayCalendarController::class, 'storeDay'])->name('days.store');
                 Route::delete('{calendar}/days/{holiday}', [HolidayCalendarController::class, 'destroyDay'])->name('days.destroy');
             });
+
+        Route::post('approval-workflows/{leaveType}/versions', [ApprovalWorkflowController::class, 'store'])
+            ->whereNumber('leaveType')->name('approval-workflows.versions.store');
 
         Route::get('working-calendar', [LeaveSettingsController::class, 'calendar'])->name('working-calendar.show');
         Route::patch('working-calendar', [LeaveSettingsController::class, 'updateCalendar'])->name('working-calendar.update');

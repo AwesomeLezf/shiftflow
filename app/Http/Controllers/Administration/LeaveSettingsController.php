@@ -18,8 +18,10 @@ class LeaveSettingsController
 
         return Inertia::render('administration/ApprovalWorkflows', [
             'leaveTypes' => $organization->leaveTypes()->orderBy('name')
-                ->with('approver:id,user_id,is_active', 'approver.user:id,name')
+                ->with('approver:id,user_id,is_active', 'approver.user:id,name', 'approvalWorkflows.latestVersion')
                 ->get(['id', 'name', 'approver_profile_id']),
+            'teams' => $organization->teams()->orderBy('name')->get(['id', 'name']),
+            'locations' => $organization->locations()->orderBy('name')->get(['id', 'name']),
             'employees' => $organization->employeeProfiles()->where('is_active', true)
                 ->with('user:id,name,email')->get(['id', 'user_id']),
         ]);

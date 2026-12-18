@@ -40,6 +40,12 @@ class LeaveType extends Model
         return $this->hasMany(LeavePolicy::class);
     }
 
+    /** @return HasMany<LeaveApprovalWorkflow, $this> */
+    public function approvalWorkflows(): HasMany
+    {
+        return $this->hasMany(LeaveApprovalWorkflow::class);
+    }
+
     public function balancePool(): ?self
     {
         return match ($this->balance_mode) {
