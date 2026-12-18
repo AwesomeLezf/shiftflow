@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Administration\ApprovalWorkflowController;
 use App\Http\Controllers\Administration\EmployeeController;
+use App\Http\Controllers\Administration\EmployeeSavedViewController;
 use App\Http\Controllers\Administration\HolidayCalendarController;
 use App\Http\Controllers\Administration\HrFieldController;
 use App\Http\Controllers\Administration\LeavePolicyController;
@@ -68,6 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('administration')->name('administration.')->can('view-administration')->group(function () {
         Route::get('/', [WorkspaceController::class, 'administration'])->name('workspace');
 
+        Route::post('employee-views', [EmployeeSavedViewController::class, 'store'])->name('employee-views.store');
         Route::resource('employees', EmployeeController::class)
             ->only(['index', 'create', 'store', 'show', 'update']);
         Route::resource('teams', TeamController::class)

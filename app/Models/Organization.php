@@ -64,6 +64,12 @@ class Organization extends Model
         return $this->hasMany(HrFieldCategory::class);
     }
 
+    /** @return HasMany<EmployeeSavedView, $this> */
+    public function employeeSavedViews(): HasMany
+    {
+        return $this->hasMany(EmployeeSavedView::class);
+    }
+
     protected function casts(): array
     {
         return ['working_days' => 'array', 'minutes_per_workday' => 'integer'];

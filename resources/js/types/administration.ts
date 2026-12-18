@@ -18,6 +18,8 @@ export type Employee = {
     work_percentage: number;
     work_email: string | null;
     work_phone: string | null;
+    birthday_month_day: string | null;
+    location?: NamedEntry | null;
     position_id: number | null;
     contract_type_id: number | null;
     location_id: number | null;

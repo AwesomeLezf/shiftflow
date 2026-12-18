@@ -37,6 +37,7 @@ const form = useForm({
     work_percentage: props.employee?.work_percentage ?? 100,
     work_email: props.employee?.work_email ?? '',
     work_phone: props.employee?.work_phone ?? '',
+    birthday_month_day: props.employee?.birthday_month_day ?? '',
     team_ids: props.employee?.teams.map((team) => team.id) ?? [],
 });
 
@@ -275,6 +276,20 @@ function save() {
                                 {{ contract.name }}
                             </option>
                         </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        id="employee-birthday"
+                        :label="t('Birthday (MM-DD)')"
+                        :error="form.errors.birthday_month_day"
+                        v-slot="{ errorId }"
+                    >
+                        <Input
+                            id="employee-birthday"
+                            v-model="form.birthday_month_day"
+                            placeholder="04-17"
+                            maxlength="5"
+                            :aria-describedby="errorId"
+                        />
                     </AdminField>
                     <AdminField
                         id="hired-on"

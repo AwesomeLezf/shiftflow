@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Administration;
 use App\Concerns\ProfileValidationRules;
 use App\Enums\EmployeeRole;
 use App\Models\EmployeeProfile;
+use App\Models\EmployeeSavedView;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,25 +25,41 @@ class EmployeeController
 
     public function index(Request $request): Response
     {
-        $organization = $request->user()->employeeProfile->organization;
-        $search = trim($request->string('search')->limit(100, '')->toString());
-        $teamId = $request->integer('team');
+        $actor = $request->user();
+        $organization = $actor->employeeProfile->organization;
+        $views = $organization->employeeSavedViews()->where('user_id', $actor->id);
+        $selected = $request->integer('view');
+        $view = $selected > 0 ? (clone $views)->whereKey($selected)->firstOrFail() : null;
+        $stored = $view->filters ?? [];
+        $search = $request->has('search') ? trim($request->string('search')->limit(100, '')->toString()) : ($stored['search'] ?? '');
+        $teamId = $request->has('team') ? $request->integer('team') : ($stored['team'] ?? 0);
+        $positionId = $request->has('position') ? $request->integer('position') : ($stored['position'] ?? 0);
+        $status = $request->has('status') ? $request->string('status')->toString() : ($stored['status'] ?? '');
+        $status = in_array($status, ['active', 'inactive'], true) ? $status : null;
+        $columns = $view->columns ?? ['position', 'teams', 'role', 'status'];
 
         return Inertia::render('administration/Employees', [
             'employees' => $organization->employeeProfiles()
-                ->with(['user:id,name,email', 'position:id,name', 'teams:id,name'])
+                ->with(['user:id,name,email', 'position:id,name', 'location:id,name', 'teams:id,name'])
                 ->when($search !== '', fn (Builder $query) => $query->whereHas(
                     'user', fn (Builder $user) => $user->where(fn (Builder $matches) => $matches
                         ->whereLike('name', "%{$search}%")
                         ->orWhereLike('email', "%{$search}%")),
                 ))
                 ->when($teamId > 0, fn (Builder $query) => $query->whereHas('teams', fn (Builder $team) => $team->whereKey($teamId)))
+                ->when($positionId > 0, fn (Builder $query) => $query->where('position_id', $positionId))
+                ->when($status !== null, fn (Builder $query) => $query->where('is_active', $status === 'active'))
                 ->orderBy(User::query()->select('name')->whereColumn('users.id', 'employee_profiles.user_id'))
                 ->orderBy('id')
                 ->paginate(20)
                 ->withQueryString(),
             'teams' => $organization->teams()->orderBy('name')->get(['id', 'name']),
-            'filters' => ['search' => $search, 'team' => $teamId ?: null],
+            'positions' => $organization->positions()->orderBy('name')->get(['id', 'name']),
+            'views' => $views->orderBy('name')->get(['id', 'name']),
+            'selectedViewId' => $view?->id,
+            'columns' => $columns,
+            'availableColumns' => EmployeeSavedView::COLUMNS,
+            'filters' => ['search' => $search, 'team' => $teamId ?: null, 'position' => $positionId ?: null, 'status' => $status],
         ]);
     }
 
@@ -110,6 +127,12 @@ class EmployeeController
                 'contract_type_id' => ['nullable', 'integer', $inOrganization('contract_types')],
                 'work_email' => ['nullable', 'email', 'max:255'],
                 'work_phone' => ['nullable', 'string', 'max:40', 'regex:/^[+0-9(). -]+$/'],
+                'birthday_month_day' => ['bail', 'nullable', 'string', 'regex:/^\d{2}-\d{2}$/', function (string $attribute, string $value, \Closure $fail): void {
+                    [$month, $day] = array_map('intval', explode('-', $value));
+                    if (! checkdate($month, $day, 2000)) {
+                        $fail(__('Enter a valid birthday in MM-DD format.'));
+                    }
+                }],
                 'hired_on' => ['nullable', 'date_format:Y-m-d'],
                 'work_percentage' => ['sometimes', 'required', 'integer', 'between:1,100'],
                 'team_ids' => ['present', 'array'],

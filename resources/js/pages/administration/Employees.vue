@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
@@ -7,10 +8,25 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
+import { store as saveView } from '@/routes/administration/employee-views';
 import { create, index, show } from '@/routes/administration/employees';
 import { roleLabels } from '@/types/administration';
 import type { Employee, NamedEntry } from '@/types/administration';
 
+type Filters = {
+    search: string;
+    team: number | null;
+    position: number | null;
+    status: string | null;
+};
+type Column = 'position' | 'teams' | 'role' | 'status' | 'location';
+const columnLabels: Record<Column, string> = {
+    position: 'Position',
+    teams: 'Teams',
+    role: 'Role',
+    status: 'Status',
+    location: 'Location',
+};
 const props = defineProps<{
     employees: {
         data: Employee[];
@@ -18,14 +34,60 @@ const props = defineProps<{
         next_page_url: string | null;
     };
     teams: NamedEntry[];
-    filters: { search: string; team: number | null };
+    positions: NamedEntry[];
+    views: NamedEntry[];
+    selectedViewId: number | null;
+    availableColumns: Column[];
+    columns: Column[];
+    filters: Filters;
 }>();
 
 const { t } = useLocale();
 const filters = useForm({ ...props.filters });
 
+const columns = ref([...props.columns]);
+const viewForm = useForm({
+    name: '',
+    filters: { ...props.filters },
+    columns: [] as Column[],
+});
+
+watch(
+    () => props.filters,
+    (value) => filters.defaults(value).reset(),
+);
+watch(
+    () => props.columns,
+    (value) => {
+        columns.value = [...value];
+    },
+);
+
 function search() {
-    filters.get(index().url, { replace: true, preserveState: true });
+    router.get(
+        index().url,
+        {
+            ...filters.data(),
+            team: filters.team ?? 0,
+            position: filters.position ?? 0,
+            status: filters.status ?? '',
+            view: props.selectedViewId ?? undefined,
+        },
+        { replace: true, preserveState: true, preserveScroll: true },
+    );
+}
+
+function openView(view: number | string | null) {
+    router.get(index({ query: { view } }).url);
+}
+
+function storeView() {
+    viewForm.filters = filters.data();
+    viewForm.columns = [...columns.value];
+    viewForm.post(saveView().url, {
+        preserveScroll: true,
+        onSuccess: () => viewForm.reset('name'),
+    });
 }
 </script>
 
@@ -62,6 +124,31 @@ function search() {
                     </option>
                 </AdminSelect>
             </AdminField>
+            <AdminField id="employee-position-filter" :label="t('Position')">
+                <AdminSelect
+                    id="employee-position-filter"
+                    v-model="filters.position"
+                >
+                    <option :value="null">{{ t('All positions') }}</option>
+                    <option
+                        v-for="position in positions"
+                        :key="position.id"
+                        :value="position.id"
+                    >
+                        {{ position.name }}
+                    </option>
+                </AdminSelect>
+            </AdminField>
+            <AdminField id="employee-status-filter" :label="t('Status')">
+                <AdminSelect
+                    id="employee-status-filter"
+                    v-model="filters.status"
+                >
+                    <option :value="null">{{ t('All statuses') }}</option>
+                    <option value="active">{{ t('Active') }}</option>
+                    <option value="inactive">{{ t('Inactive') }}</option>
+                </AdminSelect>
+            </AdminField>
             <Button
                 variant="outline"
                 type="submit"
@@ -69,6 +156,71 @@ function search() {
                 >{{ t('Search') }}</Button
             >
         </form>
+
+        <section class="grid gap-3 rounded-xl border bg-card p-4">
+            <h2 class="font-semibold">{{ t('Saved employee views') }}</h2>
+            <AdminField
+                id="open-employee-view"
+                class="max-w-sm"
+                :label="t('Open view')"
+            >
+                <AdminSelect
+                    id="open-employee-view"
+                    :model-value="selectedViewId"
+                    @update:model-value="openView"
+                >
+                    <option :value="null">{{ t('Default view') }}</option>
+                    <option
+                        v-for="view in views"
+                        :key="view.id"
+                        :value="view.id"
+                    >
+                        {{ view.name }}
+                    </option>
+                </AdminSelect>
+            </AdminField>
+            <fieldset>
+                <legend class="mb-2 text-sm font-medium">
+                    {{ t('Visible columns') }}
+                </legend>
+                <div class="flex flex-wrap gap-3">
+                    <label
+                        v-for="column in availableColumns"
+                        :key="column"
+                        class="flex items-center gap-1 text-sm"
+                    >
+                        <input
+                            v-model="columns"
+                            :value="column"
+                            type="checkbox"
+                        />{{ t(columnLabels[column]) }}
+                    </label>
+                </div>
+            </fieldset>
+            <form
+                class="flex flex-wrap items-end gap-3"
+                @submit.prevent="storeView"
+            >
+                <AdminField
+                    id="employee-view-name"
+                    :label="t('View name')"
+                    :error="viewForm.errors.name"
+                >
+                    <Input
+                        id="employee-view-name"
+                        v-model="viewForm.name"
+                        maxlength="80"
+                        required
+                    />
+                </AdminField>
+                <Button
+                    type="submit"
+                    variant="outline"
+                    :disabled="viewForm.processing"
+                    >{{ t('Save view') }}</Button
+                >
+            </form>
+        </section>
 
         <div
             v-if="employees.data.length"
@@ -78,10 +230,41 @@ function search() {
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                         <th scope="col" class="p-3">{{ t('Employee') }}</th>
-                        <th scope="col" class="p-3">{{ t('Position') }}</th>
-                        <th scope="col" class="p-3">{{ t('Teams') }}</th>
-                        <th scope="col" class="p-3">{{ t('Role') }}</th>
-                        <th scope="col" class="p-3">{{ t('Status') }}</th>
+                        <th
+                            v-if="columns.includes('position')"
+                            scope="col"
+                            class="p-3"
+                        >
+                            {{ t('Position') }}
+                        </th>
+                        <th
+                            v-if="columns.includes('teams')"
+                            scope="col"
+                            class="p-3"
+                        >
+                            {{ t('Teams') }}
+                        </th>
+                        <th
+                            v-if="columns.includes('role')"
+                            scope="col"
+                            class="p-3"
+                        >
+                            {{ t('Role') }}
+                        </th>
+                        <th
+                            v-if="columns.includes('status')"
+                            scope="col"
+                            class="p-3"
+                        >
+                            {{ t('Status') }}
+                        </th>
+                        <th
+                            v-if="columns.includes('location')"
+                            scope="col"
+                            class="p-3"
+                        >
+                            {{ t('Location') }}
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -100,10 +283,10 @@ function search() {
                                 {{ employee.user.email }}
                             </p>
                         </td>
-                        <td class="p-3">
+                        <td v-if="columns.includes('position')" class="p-3">
                             {{ employee.position?.name ?? '—' }}
                         </td>
-                        <td class="p-3">
+                        <td v-if="columns.includes('teams')" class="p-3">
                             <div
                                 v-if="employee.teams.length"
                                 class="flex flex-wrap gap-1"
@@ -117,11 +300,16 @@ function search() {
                             </div>
                             <span v-else>—</span>
                         </td>
-                        <td class="p-3">{{ t(roleLabels[employee.role]) }}</td>
-                        <td class="p-3">
+                        <td v-if="columns.includes('role')" class="p-3">
+                            {{ t(roleLabels[employee.role]) }}
+                        </td>
+                        <td v-if="columns.includes('status')" class="p-3">
                             <Badge variant="secondary">{{
                                 t(employee.is_active ? 'Active' : 'Inactive')
                             }}</Badge>
+                        </td>
+                        <td v-if="columns.includes('location')" class="p-3">
+                            {{ employee.location?.name ?? '—' }}
                         </td>
                     </tr>
                 </tbody>
