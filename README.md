@@ -2,7 +2,7 @@
 
 ShiftFlow is a web app for employee leave management. Administrators configure leave types, balances, and approvers. Employees preview and submit requests, and assigned approvers can approve or reject them with a comment.
 
-The MVP implementation is complete through SF-19. The core workflow runs locally with seeded demo accounts for all three roles.
+The MVP acceptance scenarios are complete through SF-19. The core workflow runs locally with seeded demo accounts for all three roles. The SF-20 production stack and restore procedure were verified locally.
 
 ## What works today
 
@@ -80,7 +80,8 @@ Feature tests cover organization boundaries, shared and cross-year balances, ove
 ## Project docs
 
 - [MVP acceptance](docs/MVP_ACCEPTANCE.md) covers the cross-role scenario and PostgreSQL test run.
-- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including MVP acceptance and deployment.
+- [Deployment guide](docs/DEPLOYMENT.md) covers the production Compose stack, the first administrator, and backup restoration.
+- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) records the MVP milestones and acceptance criteria.
 - [Interactive UI mockups](docs/mockups/README.md) show the planned interface and use sample data.
 - [Commit conventions](AGENTS.md#commit-history)
 
