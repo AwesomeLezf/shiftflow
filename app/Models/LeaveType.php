@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property array<string, array{mode: string, value?: int}>|null $request_rules
  * @property LeaveUnit $unit
  * @property LeaveBalanceMode $balance_mode
  */
-#[Fillable(['name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'approver_profile_id', 'show_name_in_team_calendar'])]
+#[Fillable(['name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'approver_profile_id', 'show_name_in_team_calendar', 'request_rules', 'request_reason_mode', 'share_request_reason', 'allow_request_attachments'])]
 class LeaveType extends Model
 {
     /** @return BelongsTo<LeaveType, $this> */
@@ -61,6 +62,9 @@ class LeaveType extends Model
             'unit' => LeaveUnit::class,
             'balance_mode' => LeaveBalanceMode::class,
             'show_name_in_team_calendar' => 'boolean',
+            'request_rules' => 'array',
+            'share_request_reason' => 'boolean',
+            'allow_request_attachments' => 'boolean',
         ];
     }
 }

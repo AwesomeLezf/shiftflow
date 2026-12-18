@@ -6,27 +6,32 @@ use App\Enums\LeaveBalanceMode;
 use App\Enums\LeaveRequestStatus;
 use App\Enums\LeaveUnit;
 use App\Leave\Approval\ApprovalRouting;
+use App\Leave\Requests\RequestRuleEvaluator;
+use App\Leave\Requests\WorkingCalendar;
 use App\Models\EmployeeProfile;
+use App\Models\LeaveType;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 
 /**
  * @phpstan-import-type Plan from ApprovalRouting
  *
  * @phpstan-type BalancePeriod array{year: int, amount_hundredths: int, available_hundredths: int|null, remaining_hundredths: int|null}
- * @phpstan-type RequestSummary array{unit: string, working_days: int, minutes_per_day: int|null, amount_hundredths: int, pool_name: string|null, approver_name: string, approval_steps: int, periods: list<BalancePeriod>}
+ * @phpstan-type RequestSummary array{unit: string, working_days: int, minutes_per_day: int|null, amount_hundredths: int, pool_name: string|null, approver_name: string, approval_steps: int, warnings: list<string>, periods: list<BalancePeriod>}
  */
 class LeaveRequestCalculator
 {
-    public function __construct(private ApprovalRouting $routing) {}
+    public function __construct(private ApprovalRouting $routing, private RequestRuleEvaluator $rules) {}
 
-    /** @return array{summary: RequestSummary, approval: Plan, reservations: list<array{leave_balance_id: int, amount_hundredths: int}>} */
+    /** @return array{summary: RequestSummary, type: LeaveType, approval: Plan, reservations: list<array{leave_balance_id: int, amount_hundredths: int}>} */
     public function calculate(
         EmployeeProfile $employee,
         int $typeId,
         string $startsOn,
         string $endsOn,
         ?int $minutesPerDay,
+        ?EmployeeProfile $substitute = null,
     ): array {
         $organization = $employee->organization;
         $type = $organization->leaveTypes()->with(['balanceSource', 'approver.user'])->find($typeId);
@@ -51,25 +56,19 @@ class LeaveRequestCalculator
         $minutes = $type->unit === LeaveUnit::Hours ? ($minutesPerDay ?? $organization->minutes_per_workday) : null;
         $start = CarbonImmutable::parse($startsOn, 'UTC');
         $end = CarbonImmutable::parse($endsOn, 'UTC');
-        $workingDaysByYear = $this->workingDaysByYear($start, $end, $organization->working_days);
-        $calendarId = $employee->holidayCalendarId();
-        $calendar = $calendarId === null ? null : $organization->holidayCalendars()->whereKey($calendarId)->first();
-        if ($calendar !== null) {
-            $holidays = $calendar->holidays()->whereBetween('date', [$startsOn, $endsOn])->pluck('date');
-            foreach ($holidays as $date) {
-                $holiday = CarbonImmutable::parse($date, 'UTC');
-                if (in_array($holiday->dayOfWeekIso, $organization->working_days, true)) {
-                    $workingDaysByYear[$holiday->year]--;
-                    if ($workingDaysByYear[$holiday->year] === 0) {
-                        unset($workingDaysByYear[$holiday->year]);
-                    }
-                }
-            }
-        }
+        $calendar = WorkingCalendar::forEmployee(
+            $employee,
+            $start->startOfWeek(CarbonInterface::MONDAY),
+            $end->startOfWeek(CarbonInterface::MONDAY)->addDays(6),
+        );
+        $workingDaysByYear = $calendar->byYear($start, $end);
 
         if ($workingDaysByYear === []) {
             throw ValidationException::withMessages(['ends_on' => __('Choose dates that include at least one working day.')]);
         }
+
+        $workingDays = array_sum($workingDaysByYear);
+        $warnings = $this->rules->warnings($employee, $type, $calendar, $start, $end, $workingDays, $substitute);
 
         $pool = $type->balancePool();
         if ($type->balance_mode !== LeaveBalanceMode::Unlimited
@@ -111,7 +110,8 @@ class LeaveRequestCalculator
         return [
             'summary' => [
                 'unit' => $type->unit->value,
-                'working_days' => array_sum($workingDaysByYear),
+                'working_days' => $workingDays,
+                'warnings' => $warnings,
                 'minutes_per_day' => $minutes,
                 'amount_hundredths' => array_sum(array_column($periods, 'amount_hundredths')),
                 'pool_name' => $pool?->name,
@@ -121,33 +121,9 @@ class LeaveRequestCalculator
                 'approval_steps' => count($approval['steps']),
                 'periods' => $periods,
             ],
+            'type' => $type,
             'approval' => $approval,
             'reservations' => $reservations,
         ];
-    }
-
-    /**
-     * @param  list<int>  $workingDays
-     * @return array<int, int>
-     */
-    private function workingDaysByYear(CarbonImmutable $start, CarbonImmutable $end, array $workingDays): array
-    {
-        $countByYear = [];
-        for ($cursor = $start; $cursor <= $end; $cursor = $lastDay->addDay()) {
-            $lastDay = $cursor->endOfYear()->startOfDay()->min($end);
-            $days = (int) $cursor->diffInDays($lastDay) + 1;
-            $workingCount = intdiv($days, 7) * count($workingDays);
-
-            for ($offset = 0; $offset < $days % 7; $offset++) {
-                $weekday = ($cursor->dayOfWeekIso - 1 + $offset) % 7 + 1;
-                $workingCount += (int) in_array($weekday, $workingDays, true);
-            }
-
-            if ($workingCount > 0) {
-                $countByYear[$cursor->year] = $workingCount;
-            }
-        }
-
-        return $countByYear;
     }
 }
