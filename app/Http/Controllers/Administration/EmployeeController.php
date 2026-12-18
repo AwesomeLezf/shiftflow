@@ -108,6 +108,8 @@ class EmployeeController
                 'location_id' => ['nullable', 'integer', $inOrganization('locations')],
                 'holiday_calendar_id' => ['nullable', 'integer', $inOrganization('holiday_calendars')],
                 'contract_type_id' => ['nullable', 'integer', $inOrganization('contract_types')],
+                'work_email' => ['nullable', 'email', 'max:255'],
+                'work_phone' => ['nullable', 'string', 'max:40', 'regex:/^[+0-9(). -]+$/'],
                 'hired_on' => ['nullable', 'date_format:Y-m-d'],
                 'work_percentage' => ['sometimes', 'required', 'integer', 'between:1,100'],
                 'team_ids' => ['present', 'array'],

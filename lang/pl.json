@@ -503,5 +503,15 @@
     "Cancel this leave and return the used balance?": "Anulować tę nieobecność i zwrócić wykorzystane saldo?",
     "Withdraw this request and release its reservation?": "Wycofać ten wniosek i zwolnić rezerwację?",
     "Confirm withdrawal": "Potwierdź wycofanie",
-    "Keep request": "Zachowaj wniosek"
+    "Keep request": "Zachowaj wniosek",
+    "People": "Pracownicy",
+    "Search by name": "Szukaj po imieniu lub nazwisku",
+    "No people match the filters.": "Brak pracowników pasujących do filtrów.",
+    "Back to people": "Wróć do katalogu pracowników",
+    "Work contact": "Kontakt służbowy",
+    "Work email": "E-mail służbowy",
+    "Work phone": "Telefon służbowy",
+    "No work contact details have been added.": "Nie dodano danych kontaktowych.",
+    "Teams and managers": "Zespoły i ich menedżerowie",
+    "No team manager assigned.": "Brak przypisanego menedżera zespołu."
 }

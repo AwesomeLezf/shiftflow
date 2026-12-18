@@ -16,6 +16,8 @@ export type Employee = {
     is_active: boolean;
     hired_on: string | null;
     work_percentage: number;
+    work_email: string | null;
+    work_phone: string | null;
     position_id: number | null;
     contract_type_id: number | null;
     location_id: number | null;
