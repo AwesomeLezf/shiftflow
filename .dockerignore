@@ -6,3 +6,11 @@ node_modules
 public/build
 public/hot
 docs
+bootstrap/cache/*.php
+database/*.sqlite*
+storage
+public/storage
+public/fonts-manifest.dev.json
+auth.json
+*.pem
+*.key

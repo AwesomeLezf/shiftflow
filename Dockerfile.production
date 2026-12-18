@@ -1,0 +1,40 @@
+FROM node:24-bookworm-slim AS node
+FROM composer:2 AS composer
+
+FROM php:8.4-fpm-bookworm AS php-base
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev \
+    && docker-php-ext-install pdo_pgsql opcache \
+    && apt-get purge -y --auto-remove libpq-dev \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM php-base AS build
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/ /usr/local/lib/node_modules/
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+WORKDIR /app
+COPY composer.json composer.lock package.json package-lock.json .npmrc ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-autoloader --no-scripts \
+    && npm ci
+COPY . .
+RUN mkdir -p bootstrap/cache storage/app/private storage/framework/cache/data \
+    storage/framework/sessions storage/framework/views storage/logs \
+    && composer dump-autoload --no-dev --optimize --no-scripts \
+    && php artisan package:discover \
+    && npm run build \
+    && rm -rf node_modules
+
+FROM php-base AS application
+WORKDIR /app
+COPY --from=build --chown=www-data:www-data /app /app
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+USER www-data
+CMD ["php-fpm", "-F"]
+
+FROM nginx:1.28-alpine AS web
+COPY --from=build /app/public /app/public
+COPY docker/production/default.conf.template /etc/nginx/templates/default.conf.template
