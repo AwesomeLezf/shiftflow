@@ -6,6 +6,7 @@ use App\Models\EmployeeProfile;
 use App\Models\Organization;
 use App\Models\Team;
 use App\Models\User;
+use App\People\HrFieldAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class PeopleController
         ]);
     }
 
-    public function show(Request $request, int $person): Response
+    public function show(Request $request, int $person, HrFieldAccess $access): Response
     {
         $organization = $this->organization($request);
         $profile = $this->profiles($organization)->whereKey($person)->firstOrFail();
@@ -52,6 +53,7 @@ class PeopleController
             ])]);
 
         return Inertia::render('people/Contact', [
+            'canAccessHr' => $access->contexts($request->user()->employeeProfile, $profile) !== [],
             'person' => [
                 ...$this->card($profile),
                 'work_email' => $profile->work_email,
@@ -79,7 +81,7 @@ class PeopleController
     private function profiles(Organization $organization): HasMany
     {
         return $organization->employeeProfiles()->where('is_active', true)
-            ->select(['id', 'user_id', 'position_id', 'location_id', 'work_email', 'work_phone'])
+            ->select(['id', 'organization_id', 'is_active', 'user_id', 'position_id', 'location_id', 'work_email', 'work_phone'])
             ->with([
                 'user:id,name',
                 'position' => fn ($relation) => $relation->where('organization_id', $organization->id)->select('id', 'name'),

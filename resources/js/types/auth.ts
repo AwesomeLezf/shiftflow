@@ -31,6 +31,7 @@ export type WorkspaceLink = {
 };
 
 export type EmployeeProfile = {
+    id: number;
     role: EmployeeRole;
     organization: {
         name: string;

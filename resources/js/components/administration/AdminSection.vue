@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '@/composables/useLocale';
 import { index as pooledBalances } from '@/routes/administration/balances';
 import { index as workflows } from '@/routes/administration/approval-workflows';
+import { index as hrFields } from '@/routes/administration/hr-fields';
 import { index as holidays } from '@/routes/administration/holiday-calendars';
 import { index as requestRules } from '@/routes/administration/leave-request-rules';
 import { index as policies } from '@/routes/administration/leave-policies';
@@ -16,7 +17,7 @@ import { index as teams } from '@/routes/administration/teams';
 
 const props = defineProps<{
     title: string;
-    section: 'employees' | 'teams' | 'positions' | 'settings' | 'leave';
+    section: 'employees' | 'teams' | 'positions' | 'settings' | 'leave' | 'hr';
     leaveSection?:
         | 'types'
         | 'balances'
@@ -32,6 +33,7 @@ const tabs = [
     { key: 'employees', label: 'Employees', href: employees() },
     { key: 'teams', label: 'Teams', href: teams() },
     { key: 'positions', label: 'Positions', href: catalog('positions') },
+    { key: 'hr', label: 'HR fields', href: hrFields() },
     { key: 'settings', label: 'Organization settings', href: settings() },
     { key: 'leave', label: 'Leave setup', href: leaveTypes() },
 ];

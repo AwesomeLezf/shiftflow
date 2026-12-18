@@ -2,10 +2,12 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
+import { show as hrProfile } from '@/routes/hr-profile';
 import { index, show } from '@/routes/people';
 import type { NamedEntry } from '@/types/administration';
 
 defineProps<{
+    canAccessHr: boolean;
     person: NamedEntry & {
         position: string | null;
         location: string | null;
@@ -22,6 +24,11 @@ const { t } = useLocale();
     <section class="grid max-w-3xl gap-5 p-4 sm:p-6">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-semibold">{{ person.name }}</h1>
+            <Button v-if="canAccessHr" variant="outline" as-child
+                ><Link :href="hrProfile(person.id)">{{
+                    t('HR profile')
+                }}</Link></Button
+            >
             <Button variant="outline" as-child
                 ><Link :href="index()">{{ t('Back to people') }}</Link></Button
             >

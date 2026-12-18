@@ -58,6 +58,12 @@ class Organization extends Model
         return $this->hasMany(LeavePolicy::class);
     }
 
+    /** @return HasMany<HrFieldCategory, $this> */
+    public function hrFieldCategories(): HasMany
+    {
+        return $this->hasMany(HrFieldCategory::class);
+    }
+
     protected function casts(): array
     {
         return ['working_days' => 'array', 'minutes_per_workday' => 'integer'];

@@ -45,6 +45,7 @@ class WorkspaceController extends Controller
                     ->wherePivot('is_manager', true)->withCount('members')->orderBy('name')->get()
                 : [],
             'profile' => $profile === null ? null : [
+                'id' => $profile->id,
                 'role' => $profile->role->value,
                 'organization' => [
                     'name' => $profile->organization->name,

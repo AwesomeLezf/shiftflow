@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
+import { show as hrProfile } from '@/routes/hr-profile';
 import { index as balances } from '@/routes/administration/balances';
 import { index, store, update } from '@/routes/administration/employees';
 import { roleLabels } from '@/types/administration';
@@ -57,6 +58,11 @@ function save() {
         section="employees"
     >
         <template #actions>
+            <Button v-if="employee" variant="outline" as-child
+                ><Link :href="hrProfile(employee.id)">{{
+                    t('HR profile')
+                }}</Link></Button
+            >
             <Button v-if="employee" variant="outline" as-child>
                 <Link :href="balances({ query: { employee: employee.id } })">{{
                     t('Balances')

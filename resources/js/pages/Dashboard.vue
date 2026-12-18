@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
+import { show as hrProfile } from '@/routes/hr-profile';
 import { show as requestDetails } from '@/routes/leave-requests';
 import { index as approvals } from '@/routes/approvals';
 import { index as catalog } from '@/routes/administration/catalog';
@@ -95,6 +96,11 @@ defineOptions({
                 <Badge variant="secondary">{{
                     t(roleLabels[profile.role])
                 }}</Badge>
+                <Button class="ml-2" size="sm" variant="outline" as-child>
+                    <Link :href="hrProfile(profile.id)">{{
+                        t('HR profile')
+                    }}</Link>
+                </Button>
             </template>
 
             <template v-else-if="workspace === 'team'">

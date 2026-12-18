@@ -3,6 +3,7 @@
 use App\Http\Controllers\Administration\ApprovalWorkflowController;
 use App\Http\Controllers\Administration\EmployeeController;
 use App\Http\Controllers\Administration\HolidayCalendarController;
+use App\Http\Controllers\Administration\HrFieldController;
 use App\Http\Controllers\Administration\LeavePolicyController;
 use App\Http\Controllers\Administration\LeavePolicyPreviewController;
 use App\Http\Controllers\Administration\LeaveRequestRulesController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Administration\LeaveTypeController;
 use App\Http\Controllers\Administration\OpeningBalanceController;
 use App\Http\Controllers\Administration\OrganizationSettingsController;
 use App\Http\Controllers\Administration\TeamController;
+use App\Http\Controllers\HrProfileController;
 use App\Http\Controllers\LanguagePreferenceController;
 use App\Http\Controllers\LeaveApprovalController;
 use App\Http\Controllers\LeaveBalanceController;
@@ -30,6 +32,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('team', [WorkspaceController::class, 'team'])
         ->can('view-team-workspace')
         ->name('team.workspace');
+    Route::get('hr-profile/{employee}', [HrProfileController::class, 'show'])->whereNumber('employee')->name('hr-profile.show');
+    Route::patch('hr-profile/{employee}/fields/{field}', [HrProfileController::class, 'update'])
+        ->whereNumber(['employee', 'field'])->name('hr-profile.fields.update');
+    Route::get('hr-profile/{employee}/fields/{field}/history', [HrProfileController::class, 'history'])
+        ->whereNumber(['employee', 'field'])->name('hr-profile.fields.history');
     Route::get('people', [PeopleController::class, 'index'])->name('people.index');
     Route::get('people/{person}', [PeopleController::class, 'show'])->whereNumber('person')->name('people.show');
     Route::get('team-calendar', [TeamCalendarController::class, 'show'])->name('team-calendar.show');
@@ -110,6 +117,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('working-calendar', [LeaveSettingsController::class, 'calendar'])->name('working-calendar.show');
         Route::patch('working-calendar', [LeaveSettingsController::class, 'updateCalendar'])->name('working-calendar.update');
+
+        Route::prefix('hr-fields')->name('hr-fields.')->group(function () {
+            Route::get('/', [HrFieldController::class, 'index'])->name('index');
+            Route::post('categories', [HrFieldController::class, 'category'])->name('categories.store');
+            Route::patch('categories/{category}', [HrFieldController::class, 'category'])->whereNumber('category')->name('categories.update');
+            Route::post('categories/{category}/fields', [HrFieldController::class, 'field'])->whereNumber('category')->name('fields.store');
+            Route::patch('categories/{category}/fields/{field}', [HrFieldController::class, 'field'])->whereNumber(['category', 'field'])->name('fields.update');
+        });
 
         Route::get('settings', [OrganizationSettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [OrganizationSettingsController::class, 'update'])->name('settings.update');
