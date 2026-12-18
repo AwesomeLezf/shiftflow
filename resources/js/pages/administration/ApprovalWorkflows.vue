@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { ChevronRight } from '@lucide/vue';
+import { computed, ref } from 'vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import ApprovalWorkflowForm from '@/components/administration/ApprovalWorkflowForm.vue';
 import ApprovalWorkflowVersions from '@/components/administration/ApprovalWorkflowVersions.vue';
@@ -23,6 +24,12 @@ const props = defineProps<{
     locations: NamedEntry[];
 }>();
 const { locale, t } = useLocale();
+const selectedType = ref<number>();
+const activeType = computed(
+    () =>
+        props.leaveTypes.find(({ id }) => id === selectedType.value) ??
+        props.leaveTypes[0],
+);
 const employeesByName = computed(() =>
     [...props.employees].sort((a, b) =>
         a.user.name.localeCompare(b.user.name, locale.value),
@@ -33,8 +40,7 @@ const employeesByName = computed(() =>
 <template>
     <AdminSection
         :title="t('Approval workflows')"
-        section="leave"
-        leave-section="workflows"
+        :description="t('Configure who reviews each stage of a leave request.')"
     >
         <div v-if="leaveTypes.length" class="grid gap-3">
             <p class="text-sm text-muted-foreground">
@@ -44,8 +50,39 @@ const employeesByName = computed(() =>
                     )
                 }}
             </p>
-            <div class="divide-y rounded-xl border bg-card">
-                <div v-for="type in leaveTypes" :key="type.id">
+            <div
+                class="grid items-start gap-4 lg:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)]"
+            >
+                <section class="grid gap-3 rounded-xl border bg-card p-4">
+                    <h2 class="font-semibold">{{ t('Leave types') }}</h2>
+                    <ul class="grid gap-2">
+                        <li v-for="type in leaveTypes" :key="type.id">
+                            <button
+                                type="button"
+                                :aria-pressed="type.id === activeType?.id"
+                                class="flex w-full items-center justify-between gap-2 rounded-lg border p-3 text-left text-sm font-medium wrap-anywhere focus-visible:outline-ring"
+                                :class="
+                                    type.id === activeType?.id
+                                        ? 'border-primary/40 bg-accent'
+                                        : 'hover:bg-muted/60'
+                                "
+                                @click="selectedType = type.id"
+                            >
+                                {{ type.name }}
+                                <ChevronRight
+                                    class="size-4 shrink-0 text-muted-foreground"
+                                    aria-hidden="true"
+                                />
+                            </button>
+                        </li>
+                    </ul>
+                </section>
+                <section
+                    v-for="type in leaveTypes"
+                    v-show="type.id === activeType?.id"
+                    :key="type.id"
+                    class="divide-y rounded-xl border bg-card"
+                >
                     <ApprovalWorkflowForm
                         :leave-type="type"
                         :employees="employeesByName"
@@ -57,7 +94,7 @@ const employeesByName = computed(() =>
                         :locations="locations"
                         :employees="employeesByName"
                     />
-                </div>
+                </section>
             </div>
         </div>
         <div v-else class="grid gap-2 rounded-xl border bg-card p-4 text-sm">

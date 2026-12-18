@@ -59,11 +59,7 @@ function nameFor(options: NamedEntry[], id: number | null) {
 </script>
 
 <template>
-    <AdminSection
-        :title="policy?.name ?? t('Add policy')"
-        section="leave"
-        leave-section="policies"
-    >
+    <AdminSection :title="policy?.name ?? t('Add policy')">
         <template #actions>
             <Button as-child variant="outline"
                 ><Link :href="index()">{{ t('Leave policies') }}</Link></Button

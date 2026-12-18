@@ -74,10 +74,7 @@ function save() {
 </script>
 
 <template>
-    <AdminSection
-        :title="t(titles[catalog])"
-        :section="catalog === 'positions' ? 'positions' : 'settings'"
-    >
+    <AdminSection :title="t(titles[catalog])">
         <template v-if="catalog !== 'positions'" #actions>
             <Button variant="outline" as-child
                 ><Link :href="settings()">{{

@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import {
+    BriefcaseBusiness,
+    CalendarDays,
+    CalendarPlus,
+    CalendarRange,
+    Gauge,
+    ListChecks,
+    Network,
+    Settings2,
+    SlidersHorizontal,
+    Users,
+    Wallet,
+    Workflow,
+} from '@lucide/vue';
+import NavMain from '@/components/NavMain.vue';
+import { useLocale } from '@/composables/useLocale';
+import { workspace } from '@/routes/administration';
+import { index as workflows } from '@/routes/administration/approval-workflows';
+import { index as balances } from '@/routes/administration/balances';
+import { index as catalog } from '@/routes/administration/catalog';
+import { index as employees } from '@/routes/administration/employees';
+import { index as holidays } from '@/routes/administration/holiday-calendars';
+import { index as hrFields } from '@/routes/administration/hr-fields';
+import { index as policies } from '@/routes/administration/leave-policies';
+import { index as rules } from '@/routes/administration/leave-request-rules';
+import { index as leaveTypes } from '@/routes/administration/leave-types';
+import { index as openingBalances } from '@/routes/administration/opening-balances';
+import { show as settings } from '@/routes/administration/settings';
+import { index as teams } from '@/routes/administration/teams';
+import { show as calendar } from '@/routes/administration/working-calendar';
+
+const { t } = useLocale();
+</script>
+
+<template>
+    <NavMain
+        :label="t('Organization')"
+        :match-children="true"
+        :items="[
+            { title: t('Employees'), href: employees(), icon: Users },
+            { title: t('Teams'), href: teams(), icon: Network },
+            {
+                title: t('Positions'),
+                href: catalog('positions'),
+                icon: BriefcaseBusiness,
+            },
+            { title: t('HR fields'), href: hrFields(), icon: ListChecks },
+            {
+                title: t('Organization settings'),
+                href: settings(),
+                icon: Settings2,
+            },
+        ]"
+    />
+    <NavMain
+        :label="t('Leave setup')"
+        :match-children="true"
+        :items="[
+            { title: t('Leave types'), href: leaveTypes(), icon: CalendarDays },
+            {
+                title: t('Leave policies'),
+                href: policies(),
+                icon: SlidersHorizontal,
+            },
+            {
+                title: t('Approval workflows'),
+                href: workflows(),
+                icon: Workflow,
+            },
+            {
+                title: t('Holiday calendars'),
+                href: holidays(),
+                icon: CalendarPlus,
+            },
+            {
+                title: t('Working calendar'),
+                href: calendar(),
+                icon: CalendarRange,
+            },
+            { title: t('Request rules'), href: rules(), icon: ListChecks },
+            { title: t('Balances'), href: balances(), icon: Wallet },
+            {
+                title: t('Opening balances'),
+                href: openingBalances(),
+                icon: Wallet,
+            },
+        ]"
+    />
+    <NavMain
+        :label="t('Overview')"
+        :items="[
+            { title: t('People overview'), href: workspace(), icon: Gauge },
+        ]"
+    />
+</template>

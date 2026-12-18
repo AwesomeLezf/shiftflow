@@ -54,10 +54,7 @@ function save() {
 </script>
 
 <template>
-    <AdminSection
-        :title="employee?.user.name ?? t('Add employee')"
-        section="employees"
-    >
+    <AdminSection :title="employee?.user.name ?? t('Add employee')">
         <template #actions>
             <Button v-if="employee" variant="outline" as-child
                 ><Link :href="hrProfile(employee.id)">{{

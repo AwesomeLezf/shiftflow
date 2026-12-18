@@ -28,11 +28,7 @@ const weekdays = [
 </script>
 
 <template>
-    <AdminSection
-        :title="t('Working calendar')"
-        section="leave"
-        leave-section="calendar"
-    >
+    <AdminSection :title="t('Working calendar')">
         <form
             class="grid max-w-xl gap-5 rounded-xl border bg-card p-4 sm:p-5"
             @submit.prevent="form.patch(update().url, { preserveScroll: true })"

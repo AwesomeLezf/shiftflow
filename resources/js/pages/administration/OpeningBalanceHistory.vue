@@ -36,11 +36,7 @@ const date = computed(
 </script>
 
 <template>
-    <AdminSection
-        :title="t('Opening balance history')"
-        section="leave"
-        leave-section="opening"
-    >
+    <AdminSection :title="t('Opening balance history')">
         <template #actions>
             <Button as-child variant="outline"
                 ><Link :href="index({ query: { year: balance.year } })">{{

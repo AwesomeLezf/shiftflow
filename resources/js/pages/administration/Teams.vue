@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
@@ -13,10 +14,15 @@ const { locale, t } = useLocale();
 </script>
 
 <template>
-    <AdminSection :title="t('Teams')" section="teams">
+    <AdminSection
+        :title="t('Teams')"
+        :description="t('Assign employees and managers to teams.')"
+    >
         <template #actions>
             <Button as-child
-                ><Link :href="create()">{{ t('Add team') }}</Link></Button
+                ><Link :href="create()"
+                    ><Plus aria-hidden="true" />{{ t('Add team') }}</Link
+                ></Button
             >
         </template>
 
@@ -35,11 +41,15 @@ const { locale, t } = useLocale();
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="team in teams" :key="team.id" class="border-t">
+                    <tr
+                        v-for="team in teams"
+                        :key="team.id"
+                        class="border-t transition-colors focus-within:bg-muted/40 hover:bg-muted/40"
+                    >
                         <td class="p-3">
                             <Link
                                 :href="show(team.id)"
-                                class="font-medium underline underline-offset-4"
+                                class="font-semibold text-primary underline-offset-4 hover:underline"
                                 >{{ team.name }}</Link
                             >
                         </td>

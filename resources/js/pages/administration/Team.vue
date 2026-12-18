@@ -54,7 +54,7 @@ function save() {
 </script>
 
 <template>
-    <AdminSection :title="team?.name ?? t('Add team')" section="teams">
+    <AdminSection :title="team?.name ?? t('Add team')">
         <template #actions>
             <Button variant="outline" as-child
                 ><Link :href="index()">{{ t('Back to teams') }}</Link></Button
@@ -79,11 +79,13 @@ function save() {
                 </AdminField>
             </div>
 
-            <div
-                class="grid gap-6 rounded-xl border bg-card p-4 sm:grid-cols-2 sm:p-5"
-            >
-                <fieldset class="grid content-start gap-2">
-                    <legend class="mb-2 font-semibold">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <fieldset
+                    class="min-w-0 content-start space-y-3 rounded-xl border bg-card p-4 sm:p-5"
+                >
+                    <legend
+                        class="rounded-md border bg-card px-2 py-1 text-sm font-semibold"
+                    >
                         {{ t('Members') }}
                     </legend>
                     <label
@@ -119,8 +121,12 @@ function save() {
                         :message="error"
                     />
                 </fieldset>
-                <fieldset class="grid content-start gap-2">
-                    <legend class="mb-2 font-semibold">
+                <fieldset
+                    class="min-w-0 content-start space-y-3 rounded-xl border bg-card p-4 sm:p-5"
+                >
+                    <legend
+                        class="rounded-md border bg-card px-2 py-1 text-sm font-semibold"
+                    >
                         {{ t('Team managers') }}
                     </legend>
                     <p class="text-sm text-muted-foreground">

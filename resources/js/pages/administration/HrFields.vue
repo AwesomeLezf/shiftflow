@@ -101,7 +101,12 @@ function saveField() {
 </script>
 
 <template>
-    <AdminSection :title="t('HR fields')" section="hr">
+    <AdminSection
+        :title="t('HR fields')"
+        :description="
+            t('Configure profile fields and who can view or edit them.')
+        "
+    >
         <form
             class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
             @submit.prevent="saveCategory"

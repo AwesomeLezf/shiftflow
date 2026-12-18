@@ -70,8 +70,7 @@ function save() {
 <template>
     <AdminSection
         :title="t('Leave types')"
-        section="leave"
-        leave-section="types"
+        :description="t('Configure absence types and the balances they use.')"
     >
         <div
             class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"

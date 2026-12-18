@@ -36,7 +36,10 @@ import {
 import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
-import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation';
+import {
+    useWorkspaceLinks,
+    useWorkspaceNavigation,
+} from '@/composables/useWorkspaceNavigation';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import type { BreadcrumbItem, NavItem } from '@/types';
@@ -56,7 +59,9 @@ const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
 const activeItemStyles =
     'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
 
-const mainNavItems = useWorkspaceNavigation();
+const workspaces = useWorkspaceLinks();
+const navigation = useWorkspaceNavigation();
+const mainNavItems = computed(() => [...workspaces.value, ...navigation.value]);
 
 const rightNavItems: NavItem[] = [
     {

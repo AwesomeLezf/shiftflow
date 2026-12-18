@@ -122,8 +122,9 @@ function removeDay(holiday: number) {
 <template>
     <AdminSection
         :title="t('Holiday calendars')"
-        section="leave"
-        leave-section="holidays"
+        :description="
+            t('Manage holiday calendars and review imports before saving.')
+        "
     >
         <form
             class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"

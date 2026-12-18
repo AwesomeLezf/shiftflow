@@ -74,11 +74,7 @@ function save() {
 </script>
 
 <template>
-    <AdminSection
-        :title="t('Request rules')"
-        section="leave"
-        leave-section="rules"
-    >
+    <AdminSection :title="t('Request rules')">
         <p v-if="!selected" class="text-sm text-muted-foreground">
             {{ t('No leave types yet.') }}
         </p>

@@ -73,11 +73,7 @@ function save() {
 </script>
 
 <template>
-    <AdminSection
-        :title="t('Opening balances')"
-        section="leave"
-        leave-section="opening"
-    >
+    <AdminSection :title="t('Opening balances')">
         <div
             class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
         >

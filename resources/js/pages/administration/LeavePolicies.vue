@@ -20,8 +20,7 @@ const { formatDate, formatAmount } = useLeaveFormat();
 <template>
     <AdminSection
         :title="t('Leave policies')"
-        section="leave"
-        leave-section="policies"
+        :description="t('Set how time off is earned and carried forward.')"
     >
         <template #actions>
             <div class="flex flex-wrap gap-2">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, router, useForm } from '@inertiajs/vue3';
+import { Plus, Search, Settings2 } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
@@ -92,23 +93,32 @@ function storeView() {
 </script>
 
 <template>
-    <AdminSection :title="t('Employees')" section="employees">
+    <AdminSection
+        :title="t('Employees')"
+        :description="t('Manage accounts, team assignments and HR profiles.')"
+    >
         <template #actions>
             <Button as-child
-                ><Link :href="create()">{{ t('Add employee') }}</Link></Button
+                ><Link :href="create()"
+                    ><Plus aria-hidden="true" />{{ t('Add employee') }}</Link
+                ></Button
             >
         </template>
 
-        <form class="flex flex-wrap items-end gap-3" @submit.prevent="search">
+        <form
+            class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
+            @submit.prevent="search"
+        >
             <AdminField
                 id="employee-search"
                 :label="t('Search by name or email')"
-                class="min-w-52 flex-1"
+                class="min-w-0 flex-1 basis-52"
             >
                 <Input
                     id="employee-search"
                     v-model="filters.search"
                     type="search"
+                    :placeholder="t('Name or work email')"
                     maxlength="100"
                 />
             </AdminField>
@@ -153,74 +163,92 @@ function storeView() {
                 variant="outline"
                 type="submit"
                 :disabled="filters.processing"
-                >{{ t('Search') }}</Button
+                ><Search aria-hidden="true" />{{ t('Search') }}</Button
             >
         </form>
 
-        <section class="grid gap-3 rounded-xl border bg-card p-4">
-            <h2 class="font-semibold">{{ t('Saved employee views') }}</h2>
-            <AdminField
-                id="open-employee-view"
-                class="max-w-sm"
-                :label="t('Open view')"
+        <details
+            class="rounded-xl border bg-card"
+            :open="
+                selectedViewId !== null ||
+                Object.keys(viewForm.errors).length > 0
+                    ? true
+                    : undefined
+            "
+        >
+            <summary
+                class="flex cursor-pointer items-center gap-2 rounded-xl p-4 text-sm font-medium hover:bg-muted/50"
             >
-                <AdminSelect
-                    id="open-employee-view"
-                    :model-value="selectedViewId"
-                    @update:model-value="openView"
-                >
-                    <option :value="null">{{ t('Default view') }}</option>
-                    <option
-                        v-for="view in views"
-                        :key="view.id"
-                        :value="view.id"
-                    >
-                        {{ view.name }}
-                    </option>
-                </AdminSelect>
-            </AdminField>
-            <fieldset>
-                <legend class="mb-2 text-sm font-medium">
-                    {{ t('Visible columns') }}
-                </legend>
-                <div class="flex flex-wrap gap-3">
-                    <label
-                        v-for="column in availableColumns"
-                        :key="column"
-                        class="flex items-center gap-1 text-sm"
-                    >
-                        <input
-                            v-model="columns"
-                            :value="column"
-                            type="checkbox"
-                        />{{ t(columnLabels[column]) }}
-                    </label>
-                </div>
-            </fieldset>
-            <form
-                class="flex flex-wrap items-end gap-3"
-                @submit.prevent="storeView"
-            >
+                <Settings2
+                    class="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                {{ t('Saved employee views') }}
+            </summary>
+            <div class="grid gap-3 border-t p-4">
                 <AdminField
-                    id="employee-view-name"
-                    :label="t('View name')"
-                    :error="viewForm.errors.name"
+                    id="open-employee-view"
+                    class="max-w-sm"
+                    :label="t('Open view')"
                 >
-                    <Input
-                        id="employee-view-name"
-                        v-model="viewForm.name"
-                        maxlength="80"
-                        required
-                    />
+                    <AdminSelect
+                        id="open-employee-view"
+                        :model-value="selectedViewId"
+                        @update:model-value="openView"
+                    >
+                        <option :value="null">{{ t('Default view') }}</option>
+                        <option
+                            v-for="view in views"
+                            :key="view.id"
+                            :value="view.id"
+                        >
+                            {{ view.name }}
+                        </option>
+                    </AdminSelect>
                 </AdminField>
-                <Button
-                    type="submit"
-                    variant="outline"
-                    :disabled="viewForm.processing"
-                    >{{ t('Save view') }}</Button
+                <fieldset>
+                    <legend class="mb-2 text-sm font-medium">
+                        {{ t('Visible columns') }}
+                    </legend>
+                    <div class="flex flex-wrap gap-3">
+                        <label
+                            v-for="column in availableColumns"
+                            :key="column"
+                            class="flex items-center gap-1 text-sm"
+                        >
+                            <input
+                                v-model="columns"
+                                :value="column"
+                                type="checkbox"
+                            />{{ t(columnLabels[column]) }}
+                        </label>
+                    </div>
+                </fieldset>
+                <form
+                    class="flex flex-wrap items-end gap-3"
+                    @submit.prevent="storeView"
                 >
-            </form>
-        </section>
+                    <AdminField
+                        id="employee-view-name"
+                        :label="t('View name')"
+                        :error="viewForm.errors.name"
+                    >
+                        <Input
+                            id="employee-view-name"
+                            v-model="viewForm.name"
+                            maxlength="80"
+                            required
+                        />
+                    </AdminField>
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        :disabled="viewForm.processing"
+                        >{{ t('Save view') }}</Button
+                    >
+                </form>
+            </div>
+        </details>
 
         <div
             v-if="employees.data.length"
@@ -271,12 +299,12 @@ function storeView() {
                     <tr
                         v-for="employee in employees.data"
                         :key="employee.id"
-                        class="border-t"
+                        class="border-t transition-colors focus-within:bg-muted/40 hover:bg-muted/40"
                     >
                         <td class="p-3">
                             <Link
                                 :href="show(employee.id)"
-                                class="font-medium underline underline-offset-4"
+                                class="font-semibold text-primary underline-offset-4 hover:underline"
                                 >{{ employee.user.name }}</Link
                             >
                             <p class="text-muted-foreground">
@@ -304,9 +332,21 @@ function storeView() {
                             {{ t(roleLabels[employee.role]) }}
                         </td>
                         <td v-if="columns.includes('status')" class="p-3">
-                            <Badge variant="secondary">{{
-                                t(employee.is_active ? 'Active' : 'Inactive')
-                            }}</Badge>
+                            <Badge
+                                variant="secondary"
+                                :class="
+                                    employee.is_active
+                                        ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+                                        : 'text-muted-foreground'
+                                "
+                                >{{
+                                    t(
+                                        employee.is_active
+                                            ? 'Active'
+                                            : 'Inactive',
+                                    )
+                                }}</Badge
+                            >
                         </td>
                         <td v-if="columns.includes('location')" class="p-3">
                             {{ employee.location?.name ?? '—' }}

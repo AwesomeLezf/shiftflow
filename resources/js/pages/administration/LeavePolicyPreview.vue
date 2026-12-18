@@ -110,11 +110,7 @@ function save() {
 </script>
 
 <template>
-    <AdminSection
-        :title="t('Accrual preview')"
-        section="leave"
-        leave-section="policies"
-    >
+    <AdminSection :title="t('Accrual preview')">
         <template #actions>
             <Button as-child variant="outline"
                 ><Link :href="index()">{{ t('Leave policies') }}</Link></Button

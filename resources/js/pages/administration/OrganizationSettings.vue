@@ -19,7 +19,7 @@ const form = useForm({ ...props.organization });
 </script>
 
 <template>
-    <AdminSection :title="t('Organization settings')" section="settings">
+    <AdminSection :title="t('Organization settings')">
         <div class="flex flex-wrap gap-2">
             <Button variant="outline" as-child
                 ><Link :href="catalog('locations')">{{
