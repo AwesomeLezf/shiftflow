@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('leave:accrue')->dailyAt('00:15')->timezone('UTC')->withoutOverlapping();
+Schedule::command('leave:remind-approvers')->hourly()->withoutOverlapping();
