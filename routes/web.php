@@ -5,6 +5,7 @@ use App\Http\Controllers\Administration\EmployeeController;
 use App\Http\Controllers\Administration\HolidayCalendarController;
 use App\Http\Controllers\Administration\LeavePolicyController;
 use App\Http\Controllers\Administration\LeavePolicyPreviewController;
+use App\Http\Controllers\Administration\LeaveRequestRulesController;
 use App\Http\Controllers\Administration\LeaveSettingsController;
 use App\Http\Controllers\Administration\LeaveTypeController;
 use App\Http\Controllers\Administration\OpeningBalanceController;
@@ -35,6 +36,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('new', [LeaveRequestController::class, 'create'])->name('create');
         Route::post('preview', [LeaveRequestController::class, 'preview'])->name('preview');
         Route::post('/', [LeaveRequestController::class, 'store'])->name('store');
+        Route::get('{leaveRequest}/attachments/{attachment}', [LeaveRequestController::class, 'attachment'])
+            ->whereNumber(['leaveRequest', 'attachment'])->name('attachments.show');
         Route::get('{leaveRequest}', [LeaveRequestController::class, 'show'])->whereNumber('leaveRequest')->name('show');
     });
     Route::get('balances', [LeaveBalanceController::class, 'index'])->name('balances.index');
@@ -67,6 +70,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('{policy}', [LeavePolicyController::class, 'show'])->whereNumber('policy')->name('show');
             Route::post('{policy}/versions', [LeavePolicyController::class, 'storeVersion'])->whereNumber('policy')->name('versions.store');
         });
+
+        Route::get('leave-request-rules', [LeaveRequestRulesController::class, 'index'])->name('leave-request-rules.index');
+        Route::patch('leave-request-rules/{leaveType}', [LeaveRequestRulesController::class, 'update'])
+            ->whereNumber('leaveType')->name('leave-request-rules.update');
 
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
         Route::post('leave-types', [LeaveTypeController::class, 'store'])->name('leave-types.store');

@@ -9,12 +9,15 @@ import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
 import { decide, index as approvals } from '@/routes/approvals';
 import { index as myRequests } from '@/routes/leave-requests';
+import { show as downloadAttachment } from '@/routes/leave-requests/attachments';
 import { requestStatusLabels, unitLabels } from '@/types/leave';
 import type { LeaveRequestDetails } from '@/types/leave';
 
 const props = defineProps<{
     leaveRequest: LeaveRequestDetails;
     canDecide: boolean;
+    reason: string | null;
+    attachments: { id: number; name: string }[];
 }>();
 const { locale, t } = useLocale();
 const { formatDate, formatAmount } = useLeaveFormat();
@@ -179,6 +182,35 @@ function submit(decision: 'approved' | 'rejected') {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+        </section>
+
+        <section
+            v-if="reason || attachments.length"
+            class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5"
+        >
+            <div v-if="reason" class="grid gap-1">
+                <h2 class="font-semibold">{{ t('Reason') }}</h2>
+                <p class="text-sm wrap-anywhere whitespace-pre-wrap">
+                    {{ reason }}
+                </p>
+            </div>
+            <div v-if="attachments.length" class="grid gap-1">
+                <h2 class="font-semibold">{{ t('Attachments') }}</h2>
+                <ul class="grid gap-1 text-sm">
+                    <li v-for="file in attachments" :key="file.id">
+                        <a
+                            :href="
+                                downloadAttachment({
+                                    leaveRequest: leaveRequest.id,
+                                    attachment: file.id,
+                                }).url
+                            "
+                            class="wrap-anywhere underline"
+                            >{{ file.name }}</a
+                        >
+                    </li>
+                </ul>
             </div>
         </section>
 

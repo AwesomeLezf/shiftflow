@@ -3,6 +3,7 @@ import { Head, Link, useForm, useHttp } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
+import InputError from '@/components/InputError.vue';
 import RequestSummary from '@/components/leave/RequestSummary.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,10 +11,17 @@ import { useLocale } from '@/composables/useLocale';
 import { dashboard } from '@/routes';
 import { preview, store } from '@/routes/leave-requests';
 import { unitLabels } from '@/types/leave';
-import type { LeaveRequestSummary, LeaveType } from '@/types/leave';
+import type {
+    LeaveRequestSummary,
+    LeaveType,
+    RequestReasonMode,
+} from '@/types/leave';
 
 const props = defineProps<{
-    leaveTypes: Pick<LeaveType, 'id' | 'name' | 'description' | 'unit'>[];
+    leaveTypes: (Pick<LeaveType, 'id' | 'name' | 'description' | 'unit'> & {
+        request_reason_mode: RequestReasonMode;
+        allow_request_attachments: boolean;
+    })[];
     minutesPerWorkday: number;
     substitutes: { id: number; name: string }[];
 }>();
@@ -24,6 +32,9 @@ const initial = {
     ends_on: '',
     minutes_per_day: '' as string | number,
     substitute_profile_id: null as number | null,
+    reason: '',
+    attachments: [] as File[],
+    request_rules: '',
 };
 const form = useForm(initial);
 const check = useHttp<typeof initial, LeaveRequestSummary>(initial);
@@ -36,6 +47,12 @@ const type = computed(() =>
 watch(
     () => form.leave_type_id,
     () => {
+        if (type.value?.request_reason_mode === 'hidden') {
+            form.reason = '';
+        }
+        if (!type.value?.allow_request_attachments) {
+            form.attachments = [];
+        }
         if (type.value?.unit !== 'hours') {
             form.minutes_per_day = '';
         }
@@ -60,7 +77,7 @@ async function previewRequest() {
     form.clearErrors();
     previewFailed.value = false;
     summary.value = null;
-    check.transform(() => data);
+    check.transform(() => ({ ...data, attachments: [] }));
 
     const isCurrent = () => snapshot === JSON.stringify(form.data());
 
@@ -81,6 +98,12 @@ async function previewRequest() {
         if (isCurrent()) {
             previewFailed.value = true;
         }
+    }
+}
+
+function selectFiles(event: Event) {
+    if (event.target instanceof HTMLInputElement) {
+        form.attachments = Array.from(event.target.files ?? []);
     }
 }
 
@@ -232,6 +255,71 @@ function submit() {
                         </option>
                     </AdminSelect>
                 </AdminField>
+
+                <AdminField
+                    v-if="type && type.request_reason_mode !== 'hidden'"
+                    id="request-reason"
+                    :label="
+                        t(
+                            type.request_reason_mode === 'required'
+                                ? 'Reason (required)'
+                                : 'Reason (optional)',
+                        )
+                    "
+                    :error="form.errors.reason"
+                    v-slot="{ errorId }"
+                >
+                    <textarea
+                        id="request-reason"
+                        v-model="form.reason"
+                        class="rounded-md border bg-background p-2 text-sm"
+                        maxlength="1000"
+                        rows="3"
+                        :required="type.request_reason_mode === 'required'"
+                        :aria-describedby="errorId"
+                    />
+                </AdminField>
+                <AdminField
+                    v-if="type?.allow_request_attachments"
+                    id="request-attachments"
+                    :label="t('Attachments (optional)')"
+                    :error="form.errors.attachments"
+                    v-slot="{ errorId }"
+                >
+                    <Input
+                        id="request-attachments"
+                        type="file"
+                        multiple
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        :aria-describedby="
+                            [errorId, 'request-attachments-hint']
+                                .filter(Boolean)
+                                .join(' ')
+                        "
+                        @change="selectFiles"
+                    />
+                    <p
+                        id="request-attachments-hint"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ t('Up to 3 PDF, JPEG, or PNG files, 2 MB each.') }}
+                    </p>
+                    <InputError
+                        v-for="(file, index) in form.attachments"
+                        :key="file.name + index"
+                        :message="form.errors[`attachments.${index}`]"
+                    />
+                </AdminField>
+                <div
+                    v-if="form.errors.request_rules"
+                    role="alert"
+                    class="grid gap-1 rounded-lg border border-destructive/50 p-3"
+                >
+                    <p class="text-sm font-semibold text-destructive">
+                        {{ t('Request blocked by leave rules') }}
+                    </p>
+                    <InputError :message="form.errors.request_rules" />
+                </div>
 
                 <Button
                     type="button"

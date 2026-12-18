@@ -4,6 +4,7 @@ import { useLocale } from '@/composables/useLocale';
 import { index as pooledBalances } from '@/routes/administration/balances';
 import { index as workflows } from '@/routes/administration/approval-workflows';
 import { index as holidays } from '@/routes/administration/holiday-calendars';
+import { index as requestRules } from '@/routes/administration/leave-request-rules';
 import { index as policies } from '@/routes/administration/leave-policies';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as balances } from '@/routes/administration/opening-balances';
@@ -23,7 +24,8 @@ const props = defineProps<{
         | 'workflows'
         | 'calendar'
         | 'policies'
-        | 'holidays';
+        | 'holidays'
+        | 'rules';
 }>();
 const { t } = useLocale();
 const tabs = [
@@ -41,6 +43,7 @@ const leaveTabs = [
     { key: 'workflows', label: 'Approval workflows', href: workflows() },
     { key: 'calendar', label: 'Working calendar', href: calendar() },
     { key: 'holidays', label: 'Holiday calendars', href: holidays() },
+    { key: 'rules', label: 'Request rules', href: requestRules() },
     { key: 'policies', label: 'Leave policies', href: policies() },
 ];
 </script>

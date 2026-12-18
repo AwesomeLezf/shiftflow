@@ -7,6 +7,7 @@ export const balanceLabels = {
     unlimited: 'No limit',
 };
 export type LeaveUnit = keyof typeof unitLabels;
+export type RequestReasonMode = 'hidden' | 'optional' | 'required';
 export type BalanceMode = keyof typeof balanceLabels;
 
 export type LeaveType = NamedEntry & {
@@ -44,6 +45,7 @@ export type LeaveRequestSummary = {
     pool_name: string | null;
     approver_name: string;
     approval_steps: number;
+    warnings: string[];
     periods: {
         year: number;
         amount_hundredths: number;

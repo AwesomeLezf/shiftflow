@@ -17,6 +17,17 @@ const number = computed(
         aria-live="polite"
     >
         <h2 class="font-semibold">{{ t('Request summary') }}</h2>
+        <div
+            v-if="summary.warnings.length"
+            class="grid gap-2 rounded-lg border border-amber-500/60 bg-amber-500/10 p-3"
+        >
+            <h3 class="text-sm font-semibold">{{ t('Request warnings') }}</h3>
+            <ul class="list-disc space-y-1 pl-5 text-sm">
+                <li v-for="warning in summary.warnings" :key="warning">
+                    {{ warning }}
+                </li>
+            </ul>
+        </div>
         <dl class="grid grid-cols-2 gap-3 text-sm">
             <div>
                 <dt class="text-muted-foreground">{{ t('Working days') }}</dt>
