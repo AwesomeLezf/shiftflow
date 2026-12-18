@@ -2,7 +2,7 @@
 
 ShiftFlow is a web app for employee leave management. Administrators configure leave types, balances, and approvers. Employees preview and submit requests, and assigned approvers can approve or reject them with a comment.
 
-The MVP implementation is complete through SF-17. The core workflow runs locally with seeded demo accounts for all three roles.
+The MVP implementation is complete through SF-18. The core workflow runs locally with seeded demo accounts for all three roles.
 
 ## What works today
 
@@ -19,6 +19,7 @@ The MVP implementation is complete through SF-17. The core workflow runs locally
 - **Withdrawals and reminders** — release pending reservations, refund approved leave before it starts, and remind current approvers about overdue decisions.
 - **People directory** — search active colleagues by name or team and find work contacts and team managers.
 - **HR profiles** — configure categories, typed fields, per-role access, and a field value history.
+- **Administration overview** — reopen private employee views and review pending requests, balance totals, and upcoming birthdays or work anniversaries.
 - **English and Polish** — English is the default. Each account saves its language preference.
 
 Laravel scopes each request to its organization and checks who can view or decide it. Preview and submission share the same calculation. Submission reserves the amount in the relevant annual balance. Approval records usage once, and rejection releases the reservation.
@@ -78,7 +79,7 @@ Feature tests cover organization boundaries, shared and cross-year balances, ove
 
 ## Project docs
 
-- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including saved administrator views and MVP acceptance.
+- [Technical backlog](docs/MVP_TECHNICAL_BACKLOG.md) covers upcoming milestones, including MVP acceptance and deployment.
 - [Interactive UI mockups](docs/mockups/README.md) show the planned interface and use sample data.
 - [Commit conventions](AGENTS.md#commit-history)
 
