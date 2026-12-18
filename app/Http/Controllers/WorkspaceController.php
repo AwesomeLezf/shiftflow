@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\LeaveRequestStatus;
 use App\Models\EmployeeProfile;
 use App\Models\LeaveRequest;
+use App\People\PeopleOverview;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -37,6 +38,8 @@ class WorkspaceController extends Controller
             'workspace' => $workspace,
             'leaveOverview' => $workspace === 'personal' && $profile !== null ? $this->leaveOverview($profile) : null,
             'coverage' => $workspace === 'personal' && $profile !== null ? $this->coverage($profile) : [],
+            'peopleOverview' => $workspace === 'administration' && $profile !== null
+                ? app(PeopleOverview::class)->forOrganization($profile->organization) : null,
             'teamPendingApprovals' => $workspace === 'team' && $profile !== null
                 ? LeaveRequest::query()->assignedTo($profile)->awaitingDecision()->count()
                 : null,

@@ -30,11 +30,23 @@ watch(
     { immediate: true },
 );
 const { locale, t } = useLocale();
-const { formatDate } = useLeaveFormat();
+const { formatDate, formatAmount } = useLeaveFormat();
 
 defineProps<{
     workspace: Workspace;
     leaveOverview: LeaveOverview | null;
+    peopleOverview: {
+        employees: number;
+        pending: number;
+        year: number;
+        balances: Partial<Record<'days' | 'hours', number>>;
+        reminders: {
+            id: number;
+            name: string;
+            kind: 'birthday' | 'anniversary';
+            date: string;
+        }[];
+    } | null;
     coverage: {
         id: number;
         name: string;
@@ -213,6 +225,77 @@ defineOptions({
                 }}</Link></Button
             >
         </div>
+        <section
+            v-if="peopleOverview"
+            class="grid gap-4 rounded-xl border bg-card p-4"
+        >
+            <h2 class="font-semibold">{{ t('People overview') }}</h2>
+            <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                    <dt class="text-muted-foreground">
+                        {{ t('Active employees') }}
+                    </dt>
+                    <dd class="text-lg font-semibold">
+                        {{ peopleOverview.employees }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-muted-foreground">
+                        {{ t('Pending requests') }}
+                    </dt>
+                    <dd class="text-lg font-semibold">
+                        {{ peopleOverview.pending }}
+                    </dd>
+                </div>
+                <div v-if="peopleOverview.balances.days !== undefined">
+                    <dt class="text-muted-foreground">
+                        {{ t('Available days') }} · {{ peopleOverview.year }}
+                    </dt>
+                    <dd class="text-lg font-semibold">
+                        {{ formatAmount(peopleOverview.balances.days) }}
+                    </dd>
+                </div>
+                <div v-if="peopleOverview.balances.hours !== undefined">
+                    <dt class="text-muted-foreground">
+                        {{ t('Available hours') }} · {{ peopleOverview.year }}
+                    </dt>
+                    <dd class="text-lg font-semibold">
+                        {{ formatAmount(peopleOverview.balances.hours) }}
+                    </dd>
+                </div>
+            </dl>
+            <div class="grid gap-2">
+                <h3 class="font-medium">{{ t('Upcoming reminders') }}</h3>
+                <p
+                    v-if="!peopleOverview.reminders.length"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{
+                        t(
+                            'No birthdays or work anniversaries in the next 14 days.',
+                        )
+                    }}
+                </p>
+                <ul v-else class="grid gap-2 text-sm">
+                    <li
+                        v-for="item in peopleOverview.reminders"
+                        :key="item.id + item.kind"
+                    >
+                        <time :datetime="item.date">{{
+                            formatDate(item.date)
+                        }}</time>
+                        · {{ item.name }} ·
+                        {{
+                            t(
+                                item.kind === 'birthday'
+                                    ? 'Birthday'
+                                    : 'Work anniversary',
+                            )
+                        }}
+                    </li>
+                </ul>
+            </div>
+        </section>
         <section
             v-if="coverage.length"
             class="grid gap-3 rounded-xl border bg-card p-4"
