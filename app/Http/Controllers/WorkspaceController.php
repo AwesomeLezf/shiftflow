@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\LeaveRequestStatus;
+use App\Leave\Calendar\TeamCalendar;
 use App\Models\EmployeeProfile;
 use App\Models\LeaveRequest;
 use App\People\PeopleOverview;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -37,11 +39,16 @@ class WorkspaceController extends Controller
         return Inertia::render('Dashboard', [
             'workspace' => $workspace,
             'leaveOverview' => $workspace === 'personal' && $profile !== null ? $this->leaveOverview($profile) : null,
+            'recentRequests' => $workspace === 'personal' && $profile !== null
+                ? $profile->leaveRequests()->with('leaveType:id,name')->latest('id')->limit(4)
+                    ->get(['id', 'leave_type_id', 'starts_on', 'ends_on', 'amount_hundredths', 'unit', 'status']) : [],
+            'teamToday' => $workspace !== 'administration' && $profile !== null ? $this->teamToday($profile, app(TeamCalendar::class)) : null,
             'coverage' => $workspace === 'personal' && $profile !== null ? $this->coverage($profile) : [],
             'peopleOverview' => $workspace === 'administration' && $profile !== null
                 ? app(PeopleOverview::class)->forOrganization($profile->organization) : null,
             'teamPendingApprovals' => $workspace === 'team' && $profile !== null
-                ? LeaveRequest::query()->assignedTo($profile)->awaitingDecision()->count()
+                ? LeaveRequest::query()->assignedTo($profile)->awaitingDecision()
+                    ->where('employee_profile_id', '!=', $profile->id)->count()
                 : null,
             'managedTeams' => $workspace === 'team'
                 ? $profile?->teams()->where('teams.organization_id', $profile->organization_id)
@@ -75,6 +82,40 @@ class WorkspaceController extends Controller
             'id' => $leave->id, 'name' => $leave->employee->user->name,
             'starts_on' => $leave->starts_on, 'ends_on' => $leave->ends_on,
         ])->all());
+    }
+
+    /** @return array{people_count: int, away: list<string>, partial: list<string>, counts: array{working_day: bool, available: int, partial: int, away: int, off: int}} */
+    private function teamToday(EmployeeProfile $profile, TeamCalendar $calendar): array
+    {
+        $today = CarbonImmutable::parse(Date::now($profile->organization->timezone)->toDateString(), 'UTC');
+        $people = $calendar->people($profile, null)->whereKeyNot($profile->id)
+            ->with(['user:id,name', 'location:id,holiday_calendar_id'])
+            ->get(['id', 'user_id', 'location_id', 'holiday_calendar_id']);
+        $range = $calendar->range($profile, $people, $today, $today->addDay());
+
+        $away = [];
+        $partial = [];
+        foreach ($range['events'] as $event) {
+            if ($event['kind'] !== 'approved') {
+                continue;
+            }
+
+            if ($event['partial']) {
+                $partial[] = $event['employee'];
+            } else {
+                $away[] = $event['employee'];
+            }
+        }
+
+        sort($away, SORT_NATURAL | SORT_FLAG_CASE);
+        sort($partial, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return [
+            'people_count' => $range['people_count'],
+            'away' => $away,
+            'partial' => $partial,
+            'counts' => $range['availability'][$today->toDateString()],
+        ];
     }
 
     /**

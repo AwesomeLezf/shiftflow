@@ -157,3 +157,10 @@ export type BalanceHistoryEntry = {
     actor: string | null;
     request_id: number | null;
 };
+
+export type TeamAvailability = {
+    available: number;
+    partial: number;
+    away: number;
+    off: number;
+};

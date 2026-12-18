@@ -1,22 +1,26 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { ArrowRight, Plus } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import LeaveOverviewCard from '@/components/leave/LeaveOverview.vue';
-import { Badge } from '@/components/ui/badge';
+import TeamOverview from '@/components/leave/TeamOverview.vue';
 import { Button } from '@/components/ui/button';
 import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
 import { show as hrProfile } from '@/routes/hr-profile';
-import { show as requestDetails } from '@/routes/leave-requests';
+import {
+    create as newRequest,
+    show as requestDetails,
+} from '@/routes/leave-requests';
 import { index as approvals } from '@/routes/approvals';
-import { index as catalog } from '@/routes/administration/catalog';
-import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as employees } from '@/routes/administration/employees';
 import { show as settings } from '@/routes/administration/settings';
-import { index as teams } from '@/routes/administration/teams';
-import { show as teamCalendar } from '@/routes/team-calendar';
-import type { EmployeeProfile, EmployeeRole, Workspace } from '@/types';
-import type { LeaveOverview } from '@/types/leave';
+import type { EmployeeProfile, Workspace } from '@/types';
+import type {
+    LeaveOverview,
+    LeaveRequestListItem,
+    TeamAvailability,
+} from '@/types/leave';
 
 const page = usePage();
 const submittedRequestId = ref<number | null>(null);
@@ -29,12 +33,19 @@ watch(
     },
     { immediate: true },
 );
-const { locale, t } = useLocale();
+const { t } = useLocale();
 const { formatDate, formatAmount } = useLeaveFormat();
 
 defineProps<{
     workspace: Workspace;
     leaveOverview: LeaveOverview | null;
+    recentRequests: LeaveRequestListItem[];
+    teamToday: {
+        people_count: number;
+        away: string[];
+        partial: string[];
+        counts: TeamAvailability;
+    } | null;
     peopleOverview: {
         employees: number;
         pending: number;
@@ -59,15 +70,9 @@ defineProps<{
 }>();
 
 const titles: Record<Workspace, string> = {
-    personal: 'My workspace',
+    personal: 'Overview',
     team: 'Team workspace',
     administration: 'Administration',
-};
-
-const roleLabels: Record<EmployeeRole, string> = {
-    employee: 'Employee',
-    team_manager: 'Team manager',
-    administrator: 'Administrator',
 };
 
 defineOptions({
@@ -78,134 +83,66 @@ defineOptions({
 <template>
     <Head :title="t(titles[workspace])" />
 
-    <section class="grid max-w-3xl gap-6 p-4 sm:p-6">
-        <header class="grid gap-1">
-            <h1 class="text-2xl font-semibold">{{ t(titles[workspace]) }}</h1>
-            <p class="text-muted-foreground">
-                {{
-                    profile?.organization.name ?? t('No organization assigned')
-                }}
-            </p>
+    <section class="mx-auto grid w-full max-w-6xl gap-6 p-4 sm:p-6 lg:p-8">
+        <header class="flex flex-wrap items-end justify-between gap-4">
+            <div class="grid gap-1">
+                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
+                    {{
+                        workspace === 'team' && managedTeams.length === 1
+                            ? managedTeams[0].name
+                            : t(titles[workspace])
+                    }}
+                </h1>
+                <p class="text-sm text-muted-foreground">
+                    {{
+                        profile && workspace === 'personal'
+                            ? t('Your time off and team availability.')
+                            : workspace === 'team'
+                              ? t('Review requests and see who is available.')
+                              : (profile?.organization.name ??
+                                t('No organization assigned'))
+                    }}
+                </p>
+            </div>
+            <Button v-if="profile && workspace === 'personal'" as-child>
+                <Link :href="newRequest()"
+                    ><Plus aria-hidden="true" />{{
+                        t('Request time off')
+                    }}</Link
+                >
+            </Button>
             <Button
-                v-if="profile"
-                variant="outline"
-                class="mt-2 w-fit"
+                v-else-if="
+                    workspace === 'team' && page.props.auth.canViewApprovals
+                "
                 as-child
             >
-                <Link :href="teamCalendar()">{{ t('Team calendar') }}</Link>
+                <Link :href="approvals()">
+                    {{ t('Review requests') }} <ArrowRight aria-hidden="true" />
+                </Link>
+            </Button>
+            <Button v-else-if="workspace === 'administration'" as-child>
+                <Link :href="employees()">
+                    {{ t('Manage employees') }}
+                    <ArrowRight aria-hidden="true" />
+                </Link>
             </Button>
         </header>
 
-        <div v-if="profile" class="rounded-xl border bg-card p-4 sm:p-5">
-            <template v-if="workspace === 'personal'">
-                <h2 class="mb-3 font-semibold">{{ t('Employee profile') }}</h2>
-                <p class="font-medium break-words">
-                    {{ page.props.auth.user.name }}
-                </p>
-                <p class="mb-3 text-sm break-all text-muted-foreground">
-                    {{ page.props.auth.user.email }}
-                </p>
-                <Badge variant="secondary">{{
-                    t(roleLabels[profile.role])
-                }}</Badge>
-                <Button class="ml-2" size="sm" variant="outline" as-child>
-                    <Link :href="hrProfile(profile.id)">{{
-                        t('HR profile')
-                    }}</Link>
-                </Button>
-            </template>
-
-            <template v-else-if="workspace === 'team'">
-                <h2 class="font-semibold">{{ t('Managed teams') }}</h2>
-                <ul v-if="managedTeams.length" class="mt-3 divide-y">
-                    <li
-                        v-for="team in managedTeams"
-                        :key="team.id"
-                        class="flex flex-wrap justify-between gap-2 py-2 text-sm"
-                    >
-                        <span class="font-medium">{{ team.name }}</span>
-                        <span class="text-muted-foreground"
-                            >{{ t('Members') }} ·
-                            {{
-                                team.members_count.toLocaleString(locale)
-                            }}</span
-                        >
-                    </li>
-                </ul>
-                <p v-else class="mt-1 text-sm text-muted-foreground">
-                    {{ t('No teams assigned yet.') }}
-                </p>
-                <div
-                    v-if="
-                        page.props.auth.canViewApprovals &&
-                        teamPendingApprovals !== null
-                    "
-                    class="mt-4 flex flex-wrap items-center gap-3"
-                >
-                    <Button as-child variant="outline"
-                        ><Link :href="approvals()">{{
-                            t('Approvals')
-                        }}</Link></Button
-                    >
-                    <p class="text-sm text-muted-foreground">
-                        {{ t('Awaiting your decision') }} ·
-                        {{ teamPendingApprovals.toLocaleString(locale) }}
-                    </p>
-                </div>
-            </template>
-
-            <template v-else>
-                <h2 class="mb-3 font-semibold">{{ t('Organization') }}</h2>
-                <dl class="grid gap-3 text-sm sm:grid-cols-2">
-                    <div>
-                        <dt class="text-muted-foreground">
-                            {{ t('Organization name') }}
-                        </dt>
-                        <dd class="font-medium">
-                            {{ profile.organization.name }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-muted-foreground">
-                            {{ t('Time zone') }}
-                        </dt>
-                        <dd class="font-medium">
-                            {{ profile.organization.timezone }}
-                        </dd>
-                    </div>
-                </dl>
-                <nav
-                    :aria-label="t('Administration')"
-                    class="mt-5 flex flex-wrap gap-2"
-                >
-                    <Button variant="outline" as-child
-                        ><Link :href="employees()">{{
-                            t('Employees')
-                        }}</Link></Button
-                    >
-                    <Button variant="outline" as-child
-                        ><Link :href="teams()">{{ t('Teams') }}</Link></Button
-                    >
-                    <Button variant="outline" as-child
-                        ><Link :href="catalog('positions')">{{
-                            t('Positions')
-                        }}</Link></Button
-                    >
-                    <Button variant="outline" as-child
-                        ><Link :href="settings()">{{
-                            t('Organization settings')
-                        }}</Link></Button
-                    >
-                    <Button variant="outline" as-child
-                        ><Link :href="leaveTypes()">{{
-                            t('Leave setup')
-                        }}</Link></Button
-                    >
-                </nav>
-            </template>
-        </div>
-
-        <p v-else class="rounded-xl border bg-card p-4 text-sm">
+        <TeamOverview
+            v-if="
+                workspace === 'team' &&
+                teamPendingApprovals !== null &&
+                teamToday
+            "
+            :pending="teamPendingApprovals"
+            :availability="teamToday.counts"
+            :away-today="teamToday.away"
+            :partial-today="teamToday.partial"
+            :teams="managedTeams"
+            :can-view-approvals="page.props.auth.canViewApprovals"
+        />
+        <p v-else-if="!profile" class="rounded-xl border bg-card p-4 text-sm">
             {{
                 t(
                     'Your account needs an employee profile. Contact your organization administrator.',
@@ -225,77 +162,130 @@ defineOptions({
                 }}</Link></Button
             >
         </div>
-        <section
-            v-if="peopleOverview"
-            class="grid gap-4 rounded-xl border bg-card p-4"
+        <LeaveOverviewCard
+            v-if="leaveOverview && teamToday"
+            :overview="leaveOverview"
+            :recent-requests="recentRequests"
+            :team-today="teamToday"
+        />
+        <Button
+            v-if="profile && workspace === 'personal'"
+            class="w-fit"
+            variant="ghost"
+            as-child
         >
-            <h2 class="font-semibold">{{ t('People overview') }}</h2>
-            <dl class="grid gap-3 text-sm sm:grid-cols-2">
-                <div>
+            <Link :href="hrProfile(profile.id)">{{ t('HR profile') }}</Link>
+        </Button>
+        <template v-if="peopleOverview && profile">
+            <dl class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-xl border bg-card p-4">
                     <dt class="text-muted-foreground">
                         {{ t('Active employees') }}
                     </dt>
-                    <dd class="text-lg font-semibold">
+                    <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ peopleOverview.employees }}
                     </dd>
                 </div>
-                <div>
+                <div class="rounded-xl border bg-card p-4">
                     <dt class="text-muted-foreground">
                         {{ t('Pending requests') }}
                     </dt>
-                    <dd class="text-lg font-semibold">
+                    <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ peopleOverview.pending }}
                     </dd>
                 </div>
-                <div v-if="peopleOverview.balances.days !== undefined">
+                <div
+                    v-if="peopleOverview.balances.days !== undefined"
+                    class="rounded-xl border bg-card p-4"
+                >
                     <dt class="text-muted-foreground">
                         {{ t('Available days') }} · {{ peopleOverview.year }}
                     </dt>
-                    <dd class="text-lg font-semibold">
+                    <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ formatAmount(peopleOverview.balances.days) }}
                     </dd>
                 </div>
-                <div v-if="peopleOverview.balances.hours !== undefined">
+                <div
+                    v-if="peopleOverview.balances.hours !== undefined"
+                    class="rounded-xl border bg-card p-4"
+                >
                     <dt class="text-muted-foreground">
                         {{ t('Available hours') }} · {{ peopleOverview.year }}
                     </dt>
-                    <dd class="text-lg font-semibold">
+                    <dd class="mt-1 text-2xl font-semibold tabular-nums">
                         {{ formatAmount(peopleOverview.balances.hours) }}
                     </dd>
                 </div>
             </dl>
-            <div class="grid gap-2">
-                <h3 class="font-medium">{{ t('Upcoming reminders') }}</h3>
-                <p
-                    v-if="!peopleOverview.reminders.length"
-                    class="text-sm text-muted-foreground"
+            <div class="grid gap-4 md:grid-cols-2">
+                <section
+                    class="grid content-start gap-3 rounded-xl border bg-card p-4 sm:p-5"
                 >
-                    {{
-                        t(
-                            'No birthdays or work anniversaries in the next 14 days.',
-                        )
-                    }}
-                </p>
-                <ul v-else class="grid gap-2 text-sm">
-                    <li
-                        v-for="item in peopleOverview.reminders"
-                        :key="item.id + item.kind"
+                    <div
+                        class="flex flex-wrap items-baseline justify-between gap-2"
                     >
-                        <time :datetime="item.date">{{
-                            formatDate(item.date)
-                        }}</time>
-                        · {{ item.name }} ·
+                        <h2 class="font-semibold">{{ t('Organization') }}</h2>
+                        <Link
+                            :href="settings()"
+                            class="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                            {{ t('Organization settings') }}
+                        </Link>
+                    </div>
+                    <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                        <div>
+                            <dt class="text-muted-foreground">
+                                {{ t('Organization name') }}
+                            </dt>
+                            <dd class="font-medium">
+                                {{ profile.organization.name }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-foreground">
+                                {{ t('Time zone') }}
+                            </dt>
+                            <dd class="font-medium">
+                                {{ profile.organization.timezone }}
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+                <section
+                    class="grid content-start gap-3 rounded-xl border bg-card p-4 sm:p-5"
+                >
+                    <h2 class="font-semibold">{{ t('Upcoming reminders') }}</h2>
+                    <p
+                        v-if="!peopleOverview.reminders.length"
+                        class="text-sm text-muted-foreground"
+                    >
                         {{
                             t(
-                                item.kind === 'birthday'
-                                    ? 'Birthday'
-                                    : 'Work anniversary',
+                                'No birthdays or work anniversaries in the next 14 days.',
                             )
                         }}
-                    </li>
-                </ul>
+                    </p>
+                    <ul v-else class="grid gap-2 text-sm">
+                        <li
+                            v-for="item in peopleOverview.reminders"
+                            :key="item.id + item.kind"
+                        >
+                            <time :datetime="item.date">{{
+                                formatDate(item.date)
+                            }}</time>
+                            · {{ item.name }} ·
+                            {{
+                                t(
+                                    item.kind === 'birthday'
+                                        ? 'Birthday'
+                                        : 'Work anniversary',
+                                )
+                            }}
+                        </li>
+                    </ul>
+                </section>
             </div>
-        </section>
+        </template>
         <section
             v-if="coverage.length"
             class="grid gap-3 rounded-xl border bg-card p-4"
@@ -312,6 +302,5 @@ defineOptions({
                 </li>
             </ul>
         </section>
-        <LeaveOverviewCard v-if="leaveOverview" :overview="leaveOverview" />
     </section>
 </template>

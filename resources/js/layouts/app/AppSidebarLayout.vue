@@ -31,7 +31,7 @@ withDefaults(defineProps<Props>(), {
             id="main-content"
             tabindex="-1"
             variant="sidebar"
-            class="min-w-0 overflow-x-clip"
+            class="min-w-0 overflow-x-clip bg-background"
         >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />

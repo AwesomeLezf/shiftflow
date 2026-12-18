@@ -119,10 +119,21 @@ function submit() {
 </script>
 
 <template>
-    <Head :title="t('New request')" />
-    <section class="grid max-w-3xl gap-5 p-4 sm:p-6">
+    <Head :title="t('Request time off')" />
+    <section class="mx-auto grid w-full max-w-6xl gap-6 p-4 sm:p-6 lg:p-8">
         <header class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-2xl font-semibold">{{ t('New request') }}</h1>
+            <div class="grid gap-1">
+                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
+                    {{ t('Request time off') }}
+                </h1>
+                <p class="text-sm text-muted-foreground">
+                    {{
+                        t(
+                            'Check what will come out of your balance before you submit.',
+                        )
+                    }}
+                </p>
+            </div>
             <Button as-child variant="outline"
                 ><Link :href="dashboard()">{{
                     t('Back to overview')
@@ -137,7 +148,11 @@ function submit() {
             {{ t('No leave types are available. Contact your administrator.') }}
         </p>
 
-        <form v-else class="grid gap-4" @submit.prevent="submit">
+        <form
+            v-else
+            class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+            @submit.prevent="submit"
+        >
             <div class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5">
                 <AdminField
                     id="request-type"
@@ -321,23 +336,35 @@ function submit() {
                     <InputError :message="form.errors.request_rules" />
                 </div>
 
-                <Button
-                    type="button"
-                    class="w-fit"
-                    variant="outline"
-                    :disabled="
-                        check.processing ||
-                        form.processing ||
-                        !form.leave_type_id ||
-                        !form.starts_on ||
-                        !form.ends_on
-                    "
-                    @click="previewRequest"
-                >
-                    {{
-                        t(check.processing ? 'Calculating…' : 'Preview request')
-                    }}
-                </Button>
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        type="button"
+                        class="w-fit"
+                        variant="outline"
+                        :disabled="
+                            check.processing ||
+                            form.processing ||
+                            !form.leave_type_id ||
+                            !form.starts_on ||
+                            !form.ends_on
+                        "
+                        @click="previewRequest"
+                    >
+                        {{
+                            t(
+                                check.processing
+                                    ? 'Calculating…'
+                                    : 'Preview request',
+                            )
+                        }}
+                    </Button>
+                    <Button
+                        v-if="summary"
+                        type="submit"
+                        :disabled="form.processing || check.processing"
+                        >{{ t('Submit request') }}</Button
+                    >
+                </div>
                 <p
                     v-if="previewFailed"
                     role="alert"
@@ -347,14 +374,23 @@ function submit() {
                 </p>
             </div>
 
-            <RequestSummary v-if="summary" :summary="summary" />
-            <Button
-                v-if="summary"
-                type="submit"
-                class="w-fit"
-                :disabled="form.processing || check.processing"
-                >{{ t('Submit request') }}</Button
-            >
+            <div class="min-w-0">
+                <RequestSummary v-if="summary" :summary="summary" />
+                <section
+                    v-else
+                    aria-live="polite"
+                    class="grid gap-2 rounded-xl border bg-card p-4 sm:p-5"
+                >
+                    <h2 class="font-semibold">{{ t('Request summary') }}</h2>
+                    <p class="text-sm text-muted-foreground">
+                        {{
+                            t(
+                                'Preview the request to see working days and the effect on your balance.',
+                            )
+                        }}
+                    </p>
+                </section>
+            </div>
         </form>
     </section>
 </template>
