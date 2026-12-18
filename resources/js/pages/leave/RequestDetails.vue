@@ -4,6 +4,16 @@ import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
@@ -303,50 +313,49 @@ function submit(decision: 'approved' | 'rejected') {
             </ol>
         </section>
 
-        <section
-            v-if="canWithdraw"
-            class="grid gap-3 rounded-xl border bg-card p-4 sm:p-5"
-        >
-            <Button
-                v-if="!confirmingWithdrawal"
-                class="w-fit"
-                variant="outline"
-                @click="confirmingWithdrawal = true"
-            >
-                {{
+        <Dialog v-if="canWithdraw" v-model:open="confirmingWithdrawal">
+            <DialogTrigger as-child>
+                <Button class="w-fit" variant="outline">{{
                     t(
                         leaveRequest.status === 'approved'
                             ? 'Cancel approved leave'
                             : 'Withdraw request',
                     )
-                }}
-            </Button>
-            <div v-else class="grid gap-3">
-                <p class="text-sm">
-                    {{
+                }}</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{{
+                        t(
+                            leaveRequest.status === 'approved'
+                                ? 'Cancel approved leave'
+                                : 'Withdraw request',
+                        )
+                    }}</DialogTitle>
+                    <DialogDescription>{{
                         t(
                             leaveRequest.status === 'approved'
                                 ? 'Cancel this leave and return the used balance?'
                                 : 'Withdraw this request and release its reservation?',
                         )
-                    }}
-                </p>
-                <div class="flex flex-wrap gap-2">
+                    }}</DialogDescription>
+                </DialogHeader>
+                <InputError :message="withdrawal.errors.withdrawal" />
+                <DialogFooter>
+                    <DialogClose as-child
+                        ><Button variant="outline">{{
+                            t('Keep request')
+                        }}</Button></DialogClose
+                    >
                     <Button
                         variant="destructive"
                         :disabled="withdrawal.processing"
                         @click="withdrawRequest"
                         >{{ t('Confirm withdrawal') }}</Button
                     >
-                    <Button
-                        variant="outline"
-                        @click="confirmingWithdrawal = false"
-                        >{{ t('Keep request') }}</Button
-                    >
-                </div>
-            </div>
-            <InputError :message="withdrawal.errors.withdrawal" />
-        </section>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <InputError :message="form.errors.decision ?? form.errors.step_id" />
         <section

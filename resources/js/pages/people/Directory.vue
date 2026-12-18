@@ -23,12 +23,21 @@ const props = defineProps<{
 const { t } = useLocale();
 const search = ref(props.filters.search);
 const team = ref(props.filters.team);
+const searching = ref(false);
 
 function applyFilters() {
     router.get(
         index().url,
         { search: search.value, team: team.value },
-        { preserveScroll: true },
+        {
+            preserveScroll: true,
+            onStart: () => {
+                searching.value = true;
+            },
+            onFinish: () => {
+                searching.value = false;
+            },
+        },
     );
 }
 </script>
@@ -65,15 +74,24 @@ function applyFilters() {
                     </option>
                 </AdminSelect>
             </AdminField>
-            <Button type="submit">{{ t('Search') }}</Button>
+            <Button type="submit" :disabled="searching">{{
+                t('Search')
+            }}</Button>
         </form>
+        <p v-if="searching" role="status" class="text-sm text-muted-foreground">
+            {{ t('Searching…') }}
+        </p>
         <p
             v-if="!people.data.length"
             class="rounded-xl border bg-card p-4 text-sm"
         >
             {{ t('No people match the filters.') }}
         </p>
-        <ul v-else class="divide-y rounded-xl border bg-card">
+        <ul
+            v-else
+            :aria-busy="searching"
+            class="divide-y rounded-xl border bg-card"
+        >
             <li
                 v-for="person in people.data"
                 :key="person.id"
