@@ -43,6 +43,7 @@ export type LeaveRequestSummary = {
     amount_hundredths: number;
     pool_name: string | null;
     approver_name: string;
+    approval_steps: number;
     periods: {
         year: number;
         amount_hundredths: number;
@@ -82,6 +83,18 @@ export type LeaveRequestListItem = {
     employee?: { user: NamedEntry };
 };
 
+export type LeaveApprovalStep = {
+    id: number;
+    position: number;
+    status: LeaveRequestStatus;
+    is_current: boolean;
+    approver?: { user: NamedEntry } | null;
+    assignees?: { user: NamedEntry }[];
+    decided_by: NamedEntry | null;
+    decided_at: string | null;
+    comment: string | null;
+};
+
 export type LeaveRequestDetails = LeaveRequestListItem & {
     employee: { user: NamedEntry };
     timezone: string;
@@ -89,13 +102,9 @@ export type LeaveRequestDetails = LeaveRequestListItem & {
     minutes_per_day: number | null;
     created_at: string;
     substitute: { user: NamedEntry } | null;
-    approval_step: {
-        status: LeaveRequestStatus;
-        approver: { user: NamedEntry } | null;
-        decided_by: NamedEntry | null;
-        decided_at: string | null;
-        comment: string | null;
-    } | null;
+    leave_approval_workflow_version_id: number | null;
+    approval_step: LeaveApprovalStep | null;
+    approval_steps: LeaveApprovalStep[];
     reservations: {
         id: number;
         amount_hundredths: number;

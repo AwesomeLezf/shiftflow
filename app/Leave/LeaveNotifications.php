@@ -13,9 +13,24 @@ class LeaveNotifications
     public function submitted(LeaveRequest $leave): void
     {
         $this->deliver($leave->employee->user, $leave, LeaveNotificationKind::Submitted);
-        $approver = $leave->approvalStep?->approver;
-        if ($approver?->is_active === true) {
-            $this->deliver($approver->user, $leave, LeaveNotificationKind::ApprovalRequested);
+        $this->approvalRequested($leave);
+    }
+
+    public function approvalRequested(LeaveRequest $leave): void
+    {
+        $step = $leave->approvalStep;
+        if ($step === null) {
+            return;
+        }
+
+        $people = $step->assignees()->with('user')->where('is_active', true)->get();
+        $approver = $step->approver;
+        if ($approver?->is_active === true && ! $people->contains($approver)) {
+            $people->push($approver);
+        }
+
+        foreach ($people as $person) {
+            $this->deliver($person->user, $leave, LeaveNotificationKind::ApprovalRequested);
         }
     }
 

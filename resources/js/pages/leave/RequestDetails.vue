@@ -30,10 +30,12 @@ const eventDate = computed(
 const form = useForm({
     decision: 'approved' as 'approved' | 'rejected',
     comment: '',
+    step_id: null as number | null,
 });
 
 function submit(decision: 'approved' | 'rejected') {
     form.decision = decision;
+    form.step_id = props.leaveRequest.approval_step?.id ?? null;
     form.patch(decide(props.leaveRequest.id).url, {
         preserveScroll: true,
         onSuccess: () => form.reset('comment'),
@@ -112,8 +114,17 @@ function submit(decision: 'approved' | 'rejected') {
                     <dt class="text-muted-foreground">{{ t('Approver') }}</dt>
                     <dd>
                         {{
-                            leaveRequest.approval_step?.approver?.user.name ??
-                            t('Unassigned')
+                            leaveRequest.approval_step?.assignees?.length
+                                ? leaveRequest.approval_step.assignees
+                                      .map((person) => person.user.name)
+                                      .join(', ')
+                                : (leaveRequest.approval_step?.approver?.user
+                                      .name ??
+                                  t(
+                                      leaveRequest.leave_approval_workflow_version_id
+                                          ? 'Automatic approval'
+                                          : 'Unassigned',
+                                  ))
                         }}
                     </dd>
                 </div>
@@ -187,44 +198,52 @@ function submit(decision: 'approved' | 'rejected') {
                     >
                 </li>
                 <li
-                    v-if="leaveRequest.approval_step?.decided_at"
+                    v-for="step in leaveRequest.approval_steps"
+                    :key="step.id"
                     class="grid gap-1"
                 >
                     <span class="font-medium">
+                        {{ t('Approval step') }} {{ step.position }} ·
                         {{
                             t(
-                                requestStatusLabels[
-                                    leaveRequest.approval_step.status
-                                ],
+                                step.status === 'pending' && !step.is_current
+                                    ? leaveRequest.status === 'rejected'
+                                        ? 'Not reached'
+                                        : 'Waiting for previous step'
+                                    : requestStatusLabels[step.status],
                             )
                         }}
-                        <template v-if="leaveRequest.approval_step.decided_by">
-                            ·
-                            {{
-                                leaveRequest.approval_step.decided_by.name
-                            }}</template
+                        <template v-if="step.decided_by">
+                            · {{ step.decided_by.name }}</template
                         >
                     </span>
                     <time
-                        :datetime="leaveRequest.approval_step.decided_at"
+                        v-if="step.decided_at"
+                        :datetime="step.decided_at"
                         class="text-muted-foreground"
-                        >{{
-                            eventDate.format(
-                                new Date(leaveRequest.approval_step.decided_at),
-                            )
-                        }}</time
                     >
+                        {{ eventDate.format(new Date(step.decided_at)) }}
+                    </time>
                     <p
-                        v-if="leaveRequest.approval_step.comment"
+                        v-if="step.comment"
                         class="wrap-anywhere whitespace-pre-wrap"
                     >
-                        {{ leaveRequest.approval_step.comment }}
+                        {{ step.comment }}
                     </p>
+                </li>
+                <li
+                    v-if="
+                        !leaveRequest.approval_steps.length &&
+                        leaveRequest.leave_approval_workflow_version_id
+                    "
+                    class="font-medium"
+                >
+                    {{ t('Approved automatically') }}
                 </li>
             </ol>
         </section>
 
-        <InputError :message="form.errors.decision" />
+        <InputError :message="form.errors.decision ?? form.errors.step_id" />
         <section
             v-if="canDecide"
             class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5"

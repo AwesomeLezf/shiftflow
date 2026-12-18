@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\LeaveRequestStatus;
+use App\Leave\Approval\ApprovalRouting;
 use App\Leave\LeaveNotifications;
 use App\Models\LeaveRequest;
 use App\Models\Organization;
@@ -28,13 +29,13 @@ class LeaveApprovalController extends Controller
         ]);
     }
 
-    public function decide(Request $request, int $leaveRequest, LeaveNotifications $notifications): RedirectResponse
+    public function decide(Request $request, int $leaveRequest, LeaveNotifications $notifications, ApprovalRouting $routing): RedirectResponse
     {
         $user = $request->user();
         $profile = $user->employeeProfile;
         abort_unless($profile?->is_active === true, 403);
 
-        DB::transaction(function () use ($profile, $user, $request, $leaveRequest, $notifications): void {
+        DB::transaction(function () use ($profile, $user, $request, $leaveRequest, $notifications, $routing): void {
             $organization = Organization::query()->lockForUpdate()->findOrFail($profile->organization_id);
             $approver = $organization->employeeProfiles()->find($profile->id);
             abort_unless($approver?->is_active === true, 403);
@@ -53,13 +54,22 @@ class LeaveApprovalController extends Controller
             $data = $request->validate([
                 'decision' => ['required', Rule::in([LeaveRequestStatus::Approved->value, LeaveRequestStatus::Rejected->value])],
                 'comment' => ['nullable', 'string', 'max:1000'],
+                'step_id' => [$leave->leave_approval_workflow_version_id === null ? 'nullable' : 'required', 'integer'],
             ]);
 
+            if (isset($data['step_id']) && (int) $data['step_id'] !== $step->id) {
+                throw ValidationException::withMessages(['decision' => __('The approval step has changed. Reload the request.')]);
+            }
+
             $status = LeaveRequestStatus::from($data['decision']);
-            if ($status === LeaveRequestStatus::Approved) {
-                foreach ($leave->reservations as $reservation) {
-                    $reservation->usage()->create(['amount_hundredths' => $reservation->amount_hundredths]);
-                }
+            $next = $status === LeaveRequestStatus::Approved
+                ? $leave->approvalSteps()->where('position', '>', $step->position)->first()
+                : null;
+            $assignees = $next?->routing === null ? null : $routing->assignees($leave->employee, $next->routing);
+            if ($next !== null && ($assignees === null || $assignees->isEmpty())) {
+                throw ValidationException::withMessages([
+                    'decision' => __('Approval step :step has no available approver. Contact your administrator.', ['step' => $next->position]),
+                ]);
             }
 
             $step->update([
@@ -68,7 +78,24 @@ class LeaveApprovalController extends Controller
                 'comment' => $data['comment'] ?? null,
                 'decided_at' => Date::now(),
             ]);
-            $leave->update(['status' => $status]);
+
+            if ($next !== null) {
+                $step->update(['is_current' => false]);
+                $next->update([
+                    'is_current' => true,
+                    'activated_at' => Date::now(),
+                    'approver_profile_id' => $assignees->first()?->id,
+                ]);
+                if ($assignees->count() > 1) {
+                    $next->assignees()->attach($assignees->modelKeys());
+                }
+                $leave->unsetRelation('approvalStep');
+                $notifications->approvalRequested($leave);
+
+                return;
+            }
+
+            $routing->finalize($leave, $status);
             $notifications->decided($leave);
         });
 

@@ -42,6 +42,12 @@ const number = computed(
             <div>
                 <dt class="text-muted-foreground">{{ t('Approver') }}</dt>
                 <dd class="font-medium">{{ summary.approver_name }}</dd>
+                <dd
+                    v-if="summary.approval_steps > 1"
+                    class="text-muted-foreground"
+                >
+                    {{ t('Approval steps') }} · {{ summary.approval_steps }}
+                </dd>
             </div>
         </dl>
 

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'leave_type_id', 'starts_on', 'ends_on', 'timezone', 'unit', 'working_days',
-    'minutes_per_day', 'amount_hundredths', 'status', 'substitute_profile_id',
+    'minutes_per_day', 'amount_hundredths', 'status', 'substitute_profile_id', 'leave_approval_workflow_version_id',
 ])]
 class LeaveRequest extends Model
 {
@@ -49,7 +49,13 @@ class LeaveRequest extends Model
     /** @return HasOne<LeaveApprovalStep, $this> */
     public function approvalStep(): HasOne
     {
-        return $this->hasOne(LeaveApprovalStep::class);
+        return $this->hasOne(LeaveApprovalStep::class)->where('is_current', true);
+    }
+
+    /** @return HasMany<LeaveApprovalStep, $this> */
+    public function approvalSteps(): HasMany
+    {
+        return $this->hasMany(LeaveApprovalStep::class)->orderBy('position');
     }
 
     /** @param Builder<self> $query */
@@ -64,7 +70,7 @@ class LeaveRequest extends Model
     protected function assignedTo(Builder $query, EmployeeProfile $approver): void
     {
         $query->inOrganization($approver->organization_id)
-            ->whereHas('approvalStep', fn (Builder $step) => $step->where('approver_profile_id', $approver->id));
+            ->whereHas('approvalStep', fn (Builder $step) => $step->assignedTo($approver->id));
     }
 
     /** @param Builder<self> $query */
@@ -74,7 +80,8 @@ class LeaveRequest extends Model
         $query->inOrganization($profile->organization_id)
             ->where(fn (Builder $leave) => $leave
                 ->where('employee_profile_id', $profile->id)
-                ->orWhereHas('approvalStep', fn (Builder $step) => $step->where('approver_profile_id', $profile->id)));
+                ->orWhereHas('approvalSteps', fn (Builder $step) => $step->assignedTo($profile->id)
+                    ->where(fn (Builder $active) => $active->where('is_current', true)->orWhereNotNull('activated_at'))));
     }
 
     /** @param Builder<self> $query */

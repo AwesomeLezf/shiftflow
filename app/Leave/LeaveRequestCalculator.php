@@ -5,17 +5,22 @@ namespace App\Leave;
 use App\Enums\LeaveBalanceMode;
 use App\Enums\LeaveRequestStatus;
 use App\Enums\LeaveUnit;
+use App\Leave\Approval\ApprovalRouting;
 use App\Models\EmployeeProfile;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
 /**
+ * @phpstan-import-type Plan from ApprovalRouting
+ *
  * @phpstan-type BalancePeriod array{year: int, amount_hundredths: int, available_hundredths: int|null, remaining_hundredths: int|null}
- * @phpstan-type RequestSummary array{unit: string, working_days: int, minutes_per_day: int|null, amount_hundredths: int, pool_name: string|null, approver_name: string, periods: list<BalancePeriod>}
+ * @phpstan-type RequestSummary array{unit: string, working_days: int, minutes_per_day: int|null, amount_hundredths: int, pool_name: string|null, approver_name: string, approval_steps: int, periods: list<BalancePeriod>}
  */
 class LeaveRequestCalculator
 {
-    /** @return array{summary: RequestSummary, approver_profile_id: int, reservations: list<array{leave_balance_id: int, amount_hundredths: int}>} */
+    public function __construct(private ApprovalRouting $routing) {}
+
+    /** @return array{summary: RequestSummary, approval: Plan, reservations: list<array{leave_balance_id: int, amount_hundredths: int}>} */
     public function calculate(
         EmployeeProfile $employee,
         int $typeId,
@@ -30,13 +35,7 @@ class LeaveRequestCalculator
             throw ValidationException::withMessages(['leave_type_id' => __('Choose a leave type from your organization.')]);
         }
 
-        $approver = $type->approver;
-        if ($approver?->is_active !== true || $approver->organization_id !== $organization->id) {
-            throw ValidationException::withMessages(['leave_type_id' => __('This leave type needs an active approver. Contact your administrator.')]);
-        }
-        if ($approver->is($employee)) {
-            throw ValidationException::withMessages(['leave_type_id' => __('This leave type assigns you as your own approver. Contact your administrator.')]);
-        }
+        $approval = $this->routing->plan($employee, $type);
 
         if ($employee->leaveRequests()->whereIn('status', [LeaveRequestStatus::Pending, LeaveRequestStatus::Approved])
             ->where('starts_on', '<=', $endsOn)->where('ends_on', '>=', $startsOn)->exists()) {
@@ -116,10 +115,13 @@ class LeaveRequestCalculator
                 'minutes_per_day' => $minutes,
                 'amount_hundredths' => array_sum(array_column($periods, 'amount_hundredths')),
                 'pool_name' => $pool?->name,
-                'approver_name' => $approver->user->name,
+                'approver_name' => $approval['first']->isEmpty()
+                    ? __('Automatic approval')
+                    : $approval['first']->map(fn (EmployeeProfile $profile) => $profile->user->name)->implode(', '),
+                'approval_steps' => count($approval['steps']),
                 'periods' => $periods,
             ],
-            'approver_profile_id' => $approver->id,
+            'approval' => $approval,
             'reservations' => $reservations,
         ];
     }

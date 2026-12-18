@@ -6,6 +6,7 @@ use App\Enums\EmployeeRole;
 use App\Enums\LeaveRequestStatus;
 use App\Models\EmployeeProfile;
 use App\Models\Holiday;
+use App\Models\LeaveApprovalStep;
 use App\Models\LeaveRequest;
 use App\Models\Organization;
 use App\Models\Team;
@@ -72,7 +73,10 @@ class TeamCalendar
             ->whereHas('leaveType', fn (Builder $types) => $types->where('organization_id', $organization->id))
             ->where(fn (Builder $query) => $query->where('status', LeaveRequestStatus::Approved)
                 ->orWhere(fn (Builder $pending) => $pending->where('status', LeaveRequestStatus::Pending)->visibleTo($viewer)))
-            ->with(['leaveType:id,name,show_name_in_team_calendar', 'approvalStep:id,leave_request_id,approver_profile_id',
+            ->addSelect(['reviewed_by_viewer' => LeaveApprovalStep::query()->selectRaw('count(*)')
+                ->whereColumn('leave_request_id', 'leave_requests.id')->assignedTo($viewer->id)
+                ->where(fn (Builder $active) => $active->where('is_current', true)->orWhereNotNull('activated_at'))])
+            ->with(['leaveType:id,name,show_name_in_team_calendar',
                 'substitute:id,organization_id,user_id', 'substitute.user:id,name'])
             ->orderBy('id')->get()->groupBy('employee_profile_id');
 
@@ -104,7 +108,7 @@ class TeamCalendar
             }
 
             foreach ($requests->get($person->id, collect()) as $leave) {
-                $details = $person->id === $viewer->id || $leave->approvalStep?->approver_profile_id === $viewer->id;
+                $details = $person->id === $viewer->id || (int) $leave->reviewed_by_viewer > 0;
                 $showType = $details || $leave->leaveType->show_name_in_team_calendar;
                 $partial = $leave->minutes_per_day !== null && $leave->minutes_per_day < $organization->minutes_per_workday;
                 $event = [
