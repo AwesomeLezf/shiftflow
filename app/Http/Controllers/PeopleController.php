@@ -56,7 +56,7 @@ class PeopleController
             'canAccessHr' => $access->contexts($request->user()->employeeProfile, $profile) !== [],
             'person' => [
                 ...$this->card($profile),
-                'work_email' => $profile->work_email,
+                'email' => $profile->user->email,
                 'work_phone' => $profile->work_phone,
                 'team_contacts' => $profile->teams->map(fn (Team $team) => [
                     'id' => $team->id,
@@ -81,9 +81,9 @@ class PeopleController
     private function profiles(Organization $organization): HasMany
     {
         return $organization->employeeProfiles()->where('is_active', true)
-            ->select(['id', 'organization_id', 'is_active', 'user_id', 'position_id', 'location_id', 'work_email', 'work_phone'])
+            ->select(['id', 'organization_id', 'is_active', 'user_id', 'position_id', 'location_id', 'work_phone'])
             ->with([
-                'user:id,name',
+                'user:id,name,email',
                 'position' => fn ($relation) => $relation->where('organization_id', $organization->id)->select('id', 'name'),
                 'location' => fn ($relation) => $relation->where('organization_id', $organization->id)->select('id', 'name'),
                 'teams' => fn ($relation) => $relation->where('teams.organization_id', $organization->id)

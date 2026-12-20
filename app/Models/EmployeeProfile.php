@@ -14,9 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property EmployeeRole $role
  * @property bool $is_active
  */
-#[Fillable(['organization_id', 'role', 'is_active', 'position_id', 'location_id', 'holiday_calendar_id', 'contract_type_id', 'hired_on', 'work_percentage', 'work_email', 'work_phone', 'birthday_month_day'])]
+#[Fillable(['organization_id', 'role', 'is_active', 'position_id', 'location_id', 'holiday_calendar_id', 'contract_type_id', 'hired_on', 'work_percentage', 'work_phone', 'birthday_month_day'])]
 class EmployeeProfile extends Model
 {
+    protected $hidden = ['work_email'];
+
     /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {

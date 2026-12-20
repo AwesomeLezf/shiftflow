@@ -35,7 +35,6 @@ const form = useForm({
     contract_type_id: props.employee?.contract_type_id ?? null,
     hired_on: props.employee?.hired_on ?? '',
     work_percentage: props.employee?.work_percentage ?? 100,
-    work_email: props.employee?.work_email ?? '',
     work_phone: props.employee?.work_phone ?? '',
     birthday_month_day: props.employee?.birthday_month_day ?? '',
     team_ids: props.employee?.teams.map((team) => team.id) ?? [],
@@ -103,6 +102,34 @@ function save() {
                             type="email"
                             required
                             maxlength="255"
+                            :aria-describedby="
+                                errorId
+                                    ? errorId + ' employee-email-hint'
+                                    : 'employee-email-hint'
+                            "
+                        />
+                        <p
+                            id="employee-email-hint"
+                            class="text-xs text-muted-foreground"
+                        >
+                            {{
+                                t(
+                                    'Used for sign-in and shown in the employee directory.',
+                                )
+                            }}
+                        </p>
+                    </AdminField>
+                    <AdminField
+                        id="work-phone"
+                        :label="t('Phone')"
+                        :error="form.errors.work_phone"
+                        v-slot="{ errorId }"
+                    >
+                        <Input
+                            id="work-phone"
+                            v-model="form.work_phone"
+                            type="tel"
+                            maxlength="40"
                             :aria-describedby="errorId"
                         />
                     </AdminField>
@@ -149,40 +176,6 @@ function save() {
                         )
                     }}
                 </p>
-            </section>
-
-            <section class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5">
-                <h2 class="font-semibold">{{ t('Work contact') }}</h2>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <AdminField
-                        id="work-email"
-                        :label="t('Work email')"
-                        :error="form.errors.work_email"
-                        v-slot="{ errorId }"
-                    >
-                        <Input
-                            id="work-email"
-                            v-model="form.work_email"
-                            type="email"
-                            maxlength="255"
-                            :aria-describedby="errorId"
-                        />
-                    </AdminField>
-                    <AdminField
-                        id="work-phone"
-                        :label="t('Work phone')"
-                        :error="form.errors.work_phone"
-                        v-slot="{ errorId }"
-                    >
-                        <Input
-                            id="work-phone"
-                            v-model="form.work_phone"
-                            type="tel"
-                            maxlength="40"
-                            :aria-describedby="errorId"
-                        />
-                    </AdminField>
-                </div>
             </section>
 
             <section class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5">

@@ -25,7 +25,7 @@ class PeopleDirectoryTest extends TestCase
         $outside = $this->person($this->organization('outside'), 'Jamie Outside', EmployeeRole::TeamManager);
 
         $position = $org->positions()->create(['name' => 'Engineer']);
-        $colleague->update(['position_id' => $position->id, 'hired_on' => '2025-01-01', 'work_email' => 'jamie.work@example.com']);
+        $colleague->update(['position_id' => $position->id, 'hired_on' => '2025-01-01']);
         $team = $org->teams()->create(['name' => 'Engineering']);
         $team->members()->attach($colleague->id);
         $team->members()->attach([$manager->id, $outside->id], ['is_manager' => true]);
@@ -35,10 +35,10 @@ class PeopleDirectoryTest extends TestCase
         $this->actingAs($viewer->user)->withoutVite()
             ->get(route('people.index', ['search' => 'jamie', 'team' => $team->id]))
             ->assertInertia(fn (Assert $page) => $page->component('people/Directory', false)
-                ->has('people.data', 1)->where('people.data.0.name', 'Jamie')->missing('people.data.0.work_email')
+                ->has('people.data', 1)->where('people.data.0.name', 'Jamie')->missing('people.data.0.email')
                 ->where('people.data.0.teams', ['Engineering']));
         $this->get(route('people.show', $colleague))->assertInertia(fn (Assert $page) => $page
-            ->where('person.work_email', 'jamie.work@example.com')->where('person.position', 'Engineer')
+            ->where('person.email', $colleague->user->email)->missing('person.work_email')->where('person.position', 'Engineer')
             ->has('person.team_contacts', 1)->has('person.team_contacts.0.managers', 1)
             ->where('person.team_contacts.0.managers.0.name', 'Morgan')
             ->missing('person.user')->missing('person.hired_on')->missing('person.organization_id'));

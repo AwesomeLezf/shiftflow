@@ -16,7 +16,6 @@ export type Employee = {
     is_active: boolean;
     hired_on: string | null;
     work_percentage: number;
-    work_email: string | null;
     work_phone: string | null;
     birthday_month_day: string | null;
     location?: NamedEntry | null;

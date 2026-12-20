@@ -11,7 +11,7 @@ defineProps<{
     person: NamedEntry & {
         position: string | null;
         location: string | null;
-        work_email: string | null;
+        email: string;
         work_phone: string | null;
         team_contacts: (NamedEntry & { managers: NamedEntry[] })[];
     };
@@ -44,18 +44,18 @@ const { t } = useLocale();
                     <dt class="text-muted-foreground">{{ t('Location') }}</dt>
                     <dd>{{ person.location }}</dd>
                 </div>
-                <div v-if="person.work_email">
-                    <dt class="text-muted-foreground">{{ t('Work email') }}</dt>
+                <div>
+                    <dt class="text-muted-foreground">{{ t('Email') }}</dt>
                     <dd>
                         <a
                             class="wrap-anywhere underline"
-                            :href="'mailto:' + person.work_email"
-                            >{{ person.work_email }}</a
+                            :href="'mailto:' + person.email"
+                            >{{ person.email }}</a
                         >
                     </dd>
                 </div>
                 <div v-if="person.work_phone">
-                    <dt class="text-muted-foreground">{{ t('Work phone') }}</dt>
+                    <dt class="text-muted-foreground">{{ t('Phone') }}</dt>
                     <dd>
                         <a
                             class="underline"
@@ -65,12 +65,6 @@ const { t } = useLocale();
                     </dd>
                 </div>
             </dl>
-            <p
-                v-if="!person.work_email && !person.work_phone"
-                class="text-sm text-muted-foreground"
-            >
-                {{ t('No work contact details have been added.') }}
-            </p>
         </section>
         <section
             v-if="person.team_contacts.length"
