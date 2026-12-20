@@ -10,9 +10,6 @@ import {
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import {
@@ -69,16 +66,15 @@ const items = computed(() =>
 
 <template>
     <Sidebar collapsible="icon" variant="inset">
-        <SidebarHeader>
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
-                            <AppLogo />
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarMenu>
+        <SidebarHeader
+            class="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0"
+        >
+            <Link
+                :href="dashboard()"
+                class="flex items-center gap-2 rounded-lg p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:[&>div]:sr-only hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            >
+                <AppLogo />
+            </Link>
         </SidebarHeader>
 
         <SidebarContent class="gap-4">
