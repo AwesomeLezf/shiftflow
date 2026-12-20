@@ -22,7 +22,10 @@ function changeLanguage(nextLocale: Locale) {
         { locale: nextLocale },
         {
             preserveScroll: true,
-            onSuccess: () => router.flushAll(),
+            onSuccess: (page) => {
+                document.documentElement.lang = page.props.locale;
+                router.flushAll();
+            },
             onFinish: () => (processing.value = false),
         },
     );
