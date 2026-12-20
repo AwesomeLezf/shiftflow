@@ -165,6 +165,128 @@ class OrganizationStructureTest extends TestCase
         $this->assertTrue($administrator->employeeProfile()->sole()->is_active);
     }
 
+    public function test_team_deletion_removes_assignments_and_protects_workflows_and_other_organizations(): void
+    {
+        $organization = $this->organization('studio');
+        $administrator = $this->account($organization, EmployeeRole::Administrator);
+        $manager = $this->account($organization, EmployeeRole::TeamManager);
+        $team = $organization->teams()->create(['name' => 'Design']);
+        $team->members()->attach($manager->employeeProfile, ['is_manager' => true]);
+        $protected = $organization->teams()->create(['name' => 'People']);
+        $organization->leaveTypes()->create(['name' => 'Annual leave', 'unit' => 'days', 'balance_mode' => 'unlimited'])
+            ->approvalWorkflows()->create(['team_id' => $protected->id, 'scope_key' => 'team:'.$protected->id]);
+        $external = $this->organization('outside')->teams()->create(['name' => 'External team']);
+
+        $this->actingAs($manager)->deleteJson(route('administration.teams.destroy', $team))->assertForbidden();
+        $this->actingAs($administrator)->deleteJson(route('administration.teams.destroy', $external))->assertNotFound();
+        $bulk = route('administration.teams.destroy-selected');
+        $this->deleteJson($bulk, ['ids' => [$team->id, $external->id]])->assertNotFound();
+        $this->deleteJson($bulk, ['ids' => [$team->id, $protected->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->assertModelExists($team);
+        $another = $organization->teams()->create(['name' => 'Operations']);
+        $this->delete($bulk, ['ids' => [$team->id, $another->id]])->assertRedirect(route('administration.teams.index'));
+
+        $this->assertModelMissing($team);
+        $this->assertModelMissing($another);
+        $this->assertModelExists($protected);
+        $this->assertModelExists($external);
+        $this->assertModelExists($manager);
+        $this->assertSame(0, $manager->employeeProfile->teams()->count());
+    }
+
+    public function test_catalog_entries_can_be_deleted_after_they_are_unassigned(): void
+    {
+        $organization = $this->organization('studio');
+        $administrator = $this->account($organization, EmployeeRole::Administrator);
+        $employee = $this->account($organization, EmployeeRole::Employee)->employeeProfile;
+        $this->actingAs($administrator);
+
+        foreach ([
+            'positions' => [$organization->positions()->create(['name' => 'Designer']), 'position_id'],
+            'locations' => [$organization->locations()->create(['name' => 'Warsaw', 'timezone' => 'Europe/Warsaw']), 'location_id'],
+            'contract-types' => [$organization->contractTypes()->create(['name' => 'Permanent']), 'contract_type_id'],
+        ] as $catalog => [$entry, $column]) {
+            $url = route('administration.catalog.destroy', ['catalog' => $catalog, 'entry' => $entry]);
+            $employee->update([$column => $entry->id]);
+            $this->deleteJson($url)->assertUnprocessable()->assertJsonValidationErrors('deletion');
+            $this->assertModelExists($entry);
+
+            $employee->update([$column => null]);
+            $this->delete($url)->assertRedirect(route('administration.catalog.index', $catalog));
+            $this->assertModelMissing($entry);
+        }
+
+        $first = $organization->positions()->create(['name' => 'Writer']);
+        $second = $organization->positions()->create(['name' => 'Engineer']);
+        $employee->update(['position_id' => $second->id]);
+        $bulk = route('administration.catalog.destroy-selected', 'positions');
+        $this->deleteJson($bulk, ['ids' => [$first->id, $second->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->assertModelExists($first);
+        $this->assertModelExists($second);
+        $employee->update(['position_id' => null]);
+        $this->delete($bulk, ['ids' => [$first->id, $second->id]])
+            ->assertRedirect(route('administration.catalog.index', 'positions'));
+        $this->assertModelMissing($first);
+        $this->assertModelMissing($second);
+    }
+
+    public function test_employee_bulk_deletion_is_atomic_and_organization_scoped(): void
+    {
+        $organization = $this->organization('studio');
+        $administrator = $this->account($organization, EmployeeRole::Administrator);
+        $first = $this->account($organization, EmployeeRole::Employee);
+        $second = $this->account($organization, EmployeeRole::Employee);
+        $protected = $this->account($organization, EmployeeRole::TeamManager);
+        $external = $this->account($this->organization('outside'), EmployeeRole::Employee);
+        $pool = $organization->leaveTypes()->create(['name' => 'Vacation', 'unit' => 'days', 'balance_mode' => 'own']);
+        $balance = $pool->balances()->create([
+            'employee_profile_id' => $protected->employeeProfile->id, 'year' => 2026, 'amount_hundredths' => 100,
+        ]);
+        $endpoint = route('administration.employees.destroy-selected');
+        $firstId = $first->employeeProfile->id;
+
+        $this->actingAs($first)->deleteJson($endpoint, ['employee_ids' => [$second->employeeProfile->id]])->assertForbidden();
+        $this->actingAs($administrator)->deleteJson($endpoint, ['employee_ids' => [$firstId, $external->employeeProfile->id]])->assertNotFound();
+        $this->deleteJson($endpoint, ['employee_ids' => [$firstId, $administrator->employeeProfile->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->deleteJson($endpoint, ['employee_ids' => [$firstId, $protected->employeeProfile->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->assertModelExists($first);
+        $this->assertModelExists($balance);
+
+        $this->delete($endpoint, ['employee_ids' => [$firstId, $second->employeeProfile->id]])
+            ->assertRedirect(route('administration.employees.index'));
+        $this->assertModelMissing($first);
+        $this->assertModelMissing($second);
+        $this->assertModelExists($external);
+        $this->assertModelExists($administrator);
+        $this->assertModelExists($protected);
+    }
+
+    public function test_employee_in_an_approval_workflow_cannot_be_deleted_from_the_editor(): void
+    {
+        $organization = $this->organization('studio');
+        $administrator = $this->account($organization, EmployeeRole::Administrator);
+        $manager = $this->account($organization, EmployeeRole::TeamManager);
+        $employee = $this->account($organization, EmployeeRole::Employee);
+        $workflow = $organization->leaveTypes()->create(['name' => 'Vacation', 'unit' => 'days', 'balance_mode' => 'unlimited'])
+            ->approvalWorkflows()->create(['scope_key' => 'all']);
+        $version = $workflow->versions()->create([
+            'number' => 1, 'automatic' => false, 'enabled' => true,
+            'steps' => [['approver_ids' => [$manager->employeeProfile->id], 'substitute_id' => null]],
+        ]);
+
+        $this->actingAs($administrator)->deleteJson(route('administration.employees.destroy', $manager->employeeProfile))
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->delete(route('administration.employees.destroy', $employee->employeeProfile))
+            ->assertRedirect(route('administration.employees.index'));
+        $this->assertModelExists($manager);
+        $this->assertModelExists($version);
+        $this->assertModelMissing($employee);
+    }
+
     private function organization(string $slug): Organization
     {
         return Organization::query()->create(['name' => $slug, 'slug' => $slug, 'timezone' => 'UTC']);

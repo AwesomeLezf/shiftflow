@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Administration;
 
 use App\Enums\LeaveBalanceMode;
 use App\Enums\LeaveUnit;
+use App\Http\Requests\DeleteSelectedRecords;
+use App\Models\LeaveRequest;
 use App\Models\Organization;
 use App\Support\OrganizationAdminWrite;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +37,46 @@ class LeaveTypeController
     public function update(Request $request, int $leaveType): RedirectResponse
     {
         return $this->save($request, $leaveType);
+    }
+
+    public function destroy(Request $request, int $leaveType): RedirectResponse
+    {
+        $this->deleteTypes($request, [$leaveType]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Leave type deleted.')]);
+
+        return to_route('administration.leave-types.index');
+    }
+
+    public function destroySelected(DeleteSelectedRecords $request): RedirectResponse
+    {
+        $this->deleteTypes($request, $request->ids());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Selected leave types deleted.')]);
+
+        return to_route('administration.leave-types.index');
+    }
+
+    /** @param list<int> $ids */
+    private function deleteTypes(Request $request, array $ids): void
+    {
+        OrganizationAdminWrite::run($request->user(), function (Organization $organization) use ($ids): void {
+            $types = $organization->leaveTypes()
+                ->orderByRaw('CASE WHEN balance_source_id IS NULL THEN 1 ELSE 0 END')
+                ->findOrFail($ids);
+
+            foreach ($types as $type) {
+                if (LeaveRequest::query()->where('leave_type_id', $type->id)->exists()
+                    || $type->balances()->exists()
+                    || $type->policies()->exists()
+                    || $type->approvalWorkflows()->exists()
+                    || $organization->leaveTypes()->where('balance_source_id', $type->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'deletion' => __('The leave type “:name” is used by requests, balances, policies, workflows, or other leave types.', ['name' => $type->name]),
+                    ]);
+                }
+
+                $type->delete();
+            }
+        });
     }
 
     private function save(Request $request, ?int $leaveTypeId = null): RedirectResponse

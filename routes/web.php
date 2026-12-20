@@ -70,10 +70,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [WorkspaceController::class, 'administration'])->name('workspace');
 
         Route::post('employee-views', [EmployeeSavedViewController::class, 'store'])->name('employee-views.store');
+        Route::delete('employees', [EmployeeController::class, 'destroySelected'])->name('employees.destroy-selected');
         Route::resource('employees', EmployeeController::class)
-            ->only(['index', 'create', 'store', 'show', 'update']);
+            ->only(['index', 'create', 'store', 'show', 'update', 'destroy']);
+        Route::delete('teams', [TeamController::class, 'destroySelected'])->name('teams.destroy-selected');
         Route::resource('teams', TeamController::class)
-            ->only(['index', 'create', 'store', 'show', 'update']);
+            ->only(['index', 'create', 'store', 'show', 'update', 'destroy']);
 
         Route::prefix('leave-policies')->name('leave-policies.')->group(function () {
             Route::get('/', [LeavePolicyController::class, 'index'])->name('index');
@@ -93,6 +95,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
         Route::post('leave-types', [LeaveTypeController::class, 'store'])->name('leave-types.store');
         Route::patch('leave-types/{leaveType}', [LeaveTypeController::class, 'update'])->whereNumber('leaveType')->name('leave-types.update');
+        Route::delete('leave-types', [LeaveTypeController::class, 'destroySelected'])->name('leave-types.destroy-selected');
+        Route::delete('leave-types/{leaveType}', [LeaveTypeController::class, 'destroy'])->whereNumber('leaveType')->name('leave-types.destroy');
 
         Route::get('balances', [LeaveBalanceController::class, 'adminIndex'])->name('balances.index');
         Route::get('balances/{balance}', [LeaveBalanceController::class, 'adminShow'])->whereNumber('balance')->name('balances.show');
@@ -126,6 +130,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('categories/{category}', [HrFieldController::class, 'category'])->whereNumber('category')->name('categories.update');
             Route::post('categories/{category}/fields', [HrFieldController::class, 'field'])->whereNumber('category')->name('fields.store');
             Route::patch('categories/{category}/fields/{field}', [HrFieldController::class, 'field'])->whereNumber(['category', 'field'])->name('fields.update');
+            Route::delete('categories/{category}/fields', [HrFieldController::class, 'destroySelected'])->whereNumber('category')->name('fields.destroy-selected');
+            Route::delete('categories/{category}/fields/{field}', [HrFieldController::class, 'destroyField'])->whereNumber(['category', 'field'])->name('fields.destroy');
         });
 
         Route::get('settings', [OrganizationSettingsController::class, 'show'])->name('settings.show');
@@ -135,6 +141,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/', [OrganizationSettingsController::class, 'catalog'])->name('index');
             Route::post('/', [OrganizationSettingsController::class, 'storeEntry'])->name('store');
             Route::patch('{entry}', [OrganizationSettingsController::class, 'updateEntry'])->whereNumber('entry')->name('update');
+            Route::delete('/', [OrganizationSettingsController::class, 'destroySelected'])->name('destroy-selected');
+            Route::delete('{entry}', [OrganizationSettingsController::class, 'destroyEntry'])->whereNumber('entry')->name('destroy');
         });
     });
 });

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Plus, Search, Settings2 } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import AdminBulkDelete from '@/components/administration/AdminBulkDelete.vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
@@ -10,7 +11,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
 import { store as saveView } from '@/routes/administration/employee-views';
-import { create, index, show } from '@/routes/administration/employees';
+import {
+    create,
+    destroySelected,
+    index,
+    show,
+} from '@/routes/administration/employees';
 import { roleLabels } from '@/types/administration';
 import type { Employee, NamedEntry } from '@/types/administration';
 
@@ -45,6 +51,13 @@ const props = defineProps<{
 
 const { t } = useLocale();
 const filters = useForm({ ...props.filters });
+const page = usePage();
+const selected = ref<number[]>([]);
+const selectable = computed(() =>
+    props.employees.data
+        .filter((employee) => employee.user.id !== page.props.auth.user?.id)
+        .map((employee) => employee.id),
+);
 
 const columns = ref([...props.columns]);
 const viewForm = useForm({
@@ -250,6 +263,13 @@ function storeView() {
             </div>
         </details>
 
+        <AdminBulkDelete
+            v-model="selected"
+            :ids="selectable"
+            :url="destroySelected().url"
+            field="employee_ids"
+            description="This will permanently delete the selected employees and their accounts."
+        />
         <div
             v-if="employees.data.length"
             class="overflow-x-auto rounded-xl border bg-card"
@@ -257,6 +277,9 @@ function storeView() {
             <table class="w-full text-left text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
+                        <th scope="col" class="w-10 p-3">
+                            <span class="sr-only">{{ t('Selection') }}</span>
+                        </th>
                         <th scope="col" class="p-3">{{ t('Employee') }}</th>
                         <th
                             v-if="columns.includes('position')"
@@ -301,6 +324,24 @@ function storeView() {
                         :key="employee.id"
                         class="border-t transition-colors focus-within:bg-muted/40 hover:bg-muted/40"
                     >
+                        <td class="p-3">
+                            <input
+                                v-if="
+                                    employee.user.id !==
+                                    page.props.auth.user?.id
+                                "
+                                v-model="selected"
+                                type="checkbox"
+                                class="size-4 accent-primary"
+                                :value="employee.id"
+                                :aria-label="
+                                    t('Select :name').replace(
+                                        ':name',
+                                        employee.user.name,
+                                    )
+                                "
+                            />
+                        </td>
                         <td class="p-3">
                             <Link
                                 :href="show(employee.id)"

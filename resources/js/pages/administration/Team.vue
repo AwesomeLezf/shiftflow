@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import AdminDeleteButton from '@/components/administration/AdminDeleteButton.vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
-import { index, store, update } from '@/routes/administration/teams';
+import { destroy, index, store, update } from '@/routes/administration/teams';
 import type { Employee, NamedEntry } from '@/types/administration';
 
 const props = defineProps<{
@@ -180,9 +181,21 @@ function save() {
                 </fieldset>
             </div>
 
-            <Button type="submit" class="w-fit" :disabled="form.processing">{{
-                t(team ? 'Save changes' : 'Create team')
-            }}</Button>
+            <div class="flex flex-wrap gap-2">
+                <Button type="submit" :disabled="form.processing">{{
+                    t(team ? 'Save changes' : 'Create team')
+                }}</Button>
+                <Button v-if="team" variant="outline" as-child>
+                    <Link :href="index()">{{ t('Cancel') }}</Link>
+                </Button>
+                <AdminDeleteButton
+                    class-name="ms-auto"
+                    v-if="team"
+                    :name="team.name"
+                    :url="destroy(team.id).url"
+                    description="Deleting this team will also remove its member and manager assignments."
+                />
+            </div>
         </form>
     </AdminSection>
 </template>

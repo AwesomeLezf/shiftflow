@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Administration;
 
 use App\Enums\EmployeeRole;
+use App\Http\Requests\DeleteSelectedRecords;
 use App\Models\HrField;
 use App\Models\Organization;
 use App\Support\OrganizationAdminWrite;
@@ -72,6 +73,40 @@ class HrFieldController
         });
 
         return $this->saved();
+    }
+
+    public function destroyField(Request $request, int $category, int $field): RedirectResponse
+    {
+        $this->deleteFields($request, $category, [$field]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('HR field deleted.')]);
+
+        return to_route('administration.hr-fields.index');
+    }
+
+    public function destroySelected(DeleteSelectedRecords $request, int $category): RedirectResponse
+    {
+        $this->deleteFields($request, $category, $request->ids());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Selected HR fields deleted.')]);
+
+        return to_route('administration.hr-fields.index');
+    }
+
+    /** @param list<int> $ids */
+    private function deleteFields(Request $request, int $category, array $ids): void
+    {
+        OrganizationAdminWrite::run($request->user(), function (Organization $organization) use ($category, $ids): void {
+            $fields = $organization->hrFieldCategories()->findOrFail($category)->fields()->findOrFail($ids);
+
+            foreach ($fields as $field) {
+                if ($field->values()->exists()) {
+                    throw ValidationException::withMessages([
+                        'deletion' => __('The HR field “:name” has saved values or history.', ['name' => $field->name]),
+                    ]);
+                }
+
+                $field->delete();
+            }
+        });
     }
 
     private function saved(): RedirectResponse

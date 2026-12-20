@@ -158,6 +158,48 @@ class LeaveSetupTest extends TestCase
         $this->assertSame(450, $organization->fresh()->minutes_per_workday);
     }
 
+    public function test_only_unused_leave_types_can_be_deleted(): void
+    {
+        $organization = $this->organization('studio');
+        $admin = $this->employee($organization, EmployeeRole::Administrator);
+        $pool = $organization->leaveTypes()->create($this->type('Annual leave'));
+        $shared = $organization->leaveTypes()->create([
+            ...$this->type('Personal leave', 'days', 'shared'), 'balance_source_id' => $pool->id,
+        ]);
+        $external = $this->organization('outside')->leaveTypes()->create($this->type('External pool'));
+        $this->actingAs($admin->user);
+
+        $this->deleteJson(route('administration.leave-types.destroy', $external))->assertNotFound();
+        $this->deleteJson(route('administration.leave-types.destroy', $pool))
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->delete(route('administration.leave-types.destroy', $shared))->assertRedirect(route('administration.leave-types.index'));
+        $this->assertModelMissing($shared);
+
+        $balance = $pool->balances()->create([
+            'employee_profile_id' => $admin->id, 'year' => 2026, 'amount_hundredths' => 100,
+        ]);
+        $this->deleteJson(route('administration.leave-types.destroy', $pool))
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->assertModelExists($balance);
+        $this->assertModelExists($pool);
+    }
+
+    public function test_batch_can_delete_a_balance_pool_with_its_unused_shared_types(): void
+    {
+        $organization = $this->organization('studio');
+        $admin = $this->employee($organization, EmployeeRole::Administrator);
+        $pool = $organization->leaveTypes()->create($this->type('Annual leave'));
+        $shared = $organization->leaveTypes()->create([
+            ...$this->type('Personal leave', 'days', 'shared'), 'balance_source_id' => $pool->id,
+        ]);
+        $this->actingAs($admin->user)->delete(route('administration.leave-types.destroy-selected'), [
+            'ids' => [$pool->id, $shared->id],
+        ])->assertRedirect(route('administration.leave-types.index'));
+
+        $this->assertModelMissing($shared);
+        $this->assertModelMissing($pool);
+    }
+
     private function organization(string $slug): Organization
     {
         return Organization::query()->create(['name' => $slug, 'slug' => $slug, 'timezone' => 'Europe/Warsaw']);

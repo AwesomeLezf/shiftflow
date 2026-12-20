@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
+import AdminDeleteButton from '@/components/administration/AdminDeleteButton.vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
@@ -10,7 +11,12 @@ import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
 import { show as hrProfile } from '@/routes/hr-profile';
 import { index as balances } from '@/routes/administration/balances';
-import { index, store, update } from '@/routes/administration/employees';
+import {
+    destroy,
+    index,
+    store,
+    update,
+} from '@/routes/administration/employees';
 import { roleLabels } from '@/types/administration';
 import type { Employee, Location, NamedEntry } from '@/types/administration';
 
@@ -24,6 +30,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useLocale();
+const page = usePage();
 const form = useForm({
     name: props.employee?.user.name ?? '',
     email: props.employee?.user.email ?? '',
@@ -355,9 +362,24 @@ function save() {
                 </fieldset>
             </section>
 
-            <Button type="submit" class="w-fit" :disabled="form.processing">{{
-                t(employee ? 'Save changes' : 'Create account')
-            }}</Button>
+            <div class="flex flex-wrap gap-2">
+                <Button type="submit" :disabled="form.processing">{{
+                    t(employee ? 'Save changes' : 'Create account')
+                }}</Button>
+                <Button v-if="employee" variant="outline" as-child>
+                    <Link :href="index()">{{ t('Cancel') }}</Link>
+                </Button>
+                <AdminDeleteButton
+                    class-name="ms-auto"
+                    v-if="
+                        employee &&
+                        employee.user.id !== page.props.auth.user?.id
+                    "
+                    :name="employee.user.name"
+                    :url="destroy(employee.id).url"
+                    description="This will permanently delete this employee and their account."
+                />
+            </div>
         </form>
     </AdminSection>
 </template>

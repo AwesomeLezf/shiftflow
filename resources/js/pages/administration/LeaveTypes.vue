@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import AdminBulkDelete from '@/components/administration/AdminBulkDelete.vue';
+import AdminDeleteButton from '@/components/administration/AdminDeleteButton.vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
@@ -9,13 +11,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useLocale } from '@/composables/useLocale';
-import { store, update } from '@/routes/administration/leave-types';
+import {
+    destroy,
+    destroySelected,
+    store,
+    update,
+} from '@/routes/administration/leave-types';
 import { balanceLabels, unitLabels } from '@/types/leave';
 import type { BalanceMode, LeaveType, LeaveUnit } from '@/types/leave';
 
 const props = defineProps<{ leaveTypes: LeaveType[] }>();
 const { t } = useLocale();
+const selected = ref<number[]>([]);
+const selectable = computed(() => props.leaveTypes.map((item) => item.id));
 const editing = ref<number | null>(null);
+const selectedEntry = computed(() =>
+    props.leaveTypes.find((entry) => entry.id === editing.value),
+);
 const form = useForm<{
     name: string;
     description: string;
@@ -57,6 +69,13 @@ function edit(type?: LeaveType) {
     form.clearErrors();
 }
 
+watch(
+    () => selectedEntry.value?.id,
+    (id) => {
+        if (id === undefined && editing.value !== null) edit();
+    },
+);
+
 function save() {
     const options = { preserveScroll: true, onSuccess: () => edit() };
     if (editing.value === null) {
@@ -75,53 +94,76 @@ function save() {
         <div
             class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
         >
-            <ul
-                v-if="leaveTypes.length"
-                class="divide-y rounded-xl border bg-card"
-            >
-                <li
-                    v-for="type in leaveTypes"
-                    :key="type.id"
-                    class="flex flex-wrap justify-between gap-3 p-4"
+            <div class="grid min-w-0 gap-3">
+                <AdminBulkDelete
+                    v-model="selected"
+                    :ids="selectable"
+                    :url="destroySelected().url"
+                />
+                <ul
+                    v-if="leaveTypes.length"
+                    class="divide-y rounded-xl border bg-card"
                 >
-                    <div class="min-w-0 wrap-anywhere">
-                        <p class="font-medium">{{ type.name }}</p>
-                        <p
-                            v-if="type.description"
-                            class="mt-1 text-sm text-muted-foreground"
-                        >
-                            {{ type.description }}
-                        </p>
-                        <div class="mt-2 flex flex-wrap gap-2">
-                            <Badge variant="outline">{{
-                                t(unitLabels[type.unit])
-                            }}</Badge>
-                            <Badge variant="secondary">{{
-                                t(balanceLabels[type.balance_mode])
-                            }}</Badge>
-                            <span
-                                v-if="type.balance_source"
-                                class="text-sm text-muted-foreground"
-                                >{{ type.balance_source.name }}</span
+                    <li
+                        v-for="type in leaveTypes"
+                        :key="type.id"
+                        class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 p-4"
+                    >
+                        <input
+                            v-model="selected"
+                            type="checkbox"
+                            class="mt-1 size-4 accent-primary"
+                            :id="`type-select-${type.id}`"
+                            :value="type.id"
+                            :aria-label="
+                                t('Select :name').replace(':name', type.name)
+                            "
+                        />
+                        <div class="min-w-0 wrap-anywhere">
+                            <label
+                                :for="`type-select-${type.id}`"
+                                class="font-medium"
+                                >{{ type.name }}</label
+                            >
+                            <p
+                                v-if="type.description"
+                                class="mt-1 text-sm text-muted-foreground"
+                            >
+                                {{ type.description }}
+                            </p>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                <Badge variant="outline">{{
+                                    t(unitLabels[type.unit])
+                                }}</Badge>
+                                <Badge variant="secondary">{{
+                                    t(balanceLabels[type.balance_mode])
+                                }}</Badge>
+                                <span
+                                    v-if="type.balance_source"
+                                    class="text-sm text-muted-foreground"
+                                    >{{ type.balance_source.name }}</span
+                                >
+                            </div>
+                        </div>
+                        <div class="flex shrink-0 flex-wrap gap-2">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                :aria-label="t('Edit') + ' ' + type.name"
+                                @click="edit(type)"
+                                >{{ t('Edit') }}</Button
                             >
                         </div>
-                    </div>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        :aria-label="t('Edit') + ' ' + type.name"
-                        @click="edit(type)"
-                        >{{ t('Edit') }}</Button
-                    >
-                </li>
-            </ul>
-            <p
-                v-else
-                class="rounded-xl border bg-card p-4 text-sm text-muted-foreground"
-            >
-                {{ t('No leave types yet.') }}
-            </p>
+                    </li>
+                </ul>
+                <p
+                    v-else
+                    class="rounded-xl border bg-card p-4 text-sm text-muted-foreground"
+                >
+                    {{ t('No leave types yet.') }}
+                </p>
+            </div>
 
             <form
                 class="grid gap-4 rounded-xl border bg-card p-4 sm:p-5"
@@ -274,6 +316,13 @@ function save() {
                         @click="edit()"
                         >{{ t('Cancel') }}</Button
                     >
+                    <AdminDeleteButton
+                        class-name="ms-auto"
+                        v-if="selectedEntry"
+                        :key="selectedEntry.id"
+                        :name="selectedEntry.name"
+                        :url="destroy(selectedEntry.id).url"
+                    />
                 </div>
             </form>
         </div>

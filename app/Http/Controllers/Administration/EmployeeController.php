@@ -8,6 +8,7 @@ use App\Models\EmployeeProfile;
 use App\Models\EmployeeSavedView;
 use App\Models\Organization;
 use App\Models\User;
+use App\People\DeleteEmployees;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,6 +84,28 @@ class EmployeeController
     public function update(Request $request, int $employee): RedirectResponse
     {
         return $this->save($request, $employee);
+    }
+
+    public function destroy(Request $request, int $employee, DeleteEmployees $delete): RedirectResponse
+    {
+        $delete->handle($request->user(), [$employee]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Employee deleted.')]);
+
+        return to_route('administration.employees.index');
+    }
+
+    public function destroySelected(Request $request, DeleteEmployees $delete): RedirectResponse
+    {
+        $data = $request->validate([
+            'employee_ids' => ['required', 'array', 'list', 'min:1', 'max:20'],
+            'employee_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+        ]);
+        $delete->handle($request->user(), array_values(array_map('intval', $data['employee_ids'])));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Selected employees deleted.')]);
+
+        return back(fallback: route('administration.employees.index'));
     }
 
     private function form(Organization $organization, ?EmployeeProfile $profile = null): Response

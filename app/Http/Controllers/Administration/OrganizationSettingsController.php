@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers\Administration;
 
+use App\Http\Requests\DeleteSelectedRecords;
 use App\Models\ContractType;
+use App\Models\LeaveApprovalWorkflow;
+use App\Models\LeavePolicyVersion;
 use App\Models\Location;
+use App\Models\Organization;
 use App\Models\Position;
+use App\Support\OrganizationAdminWrite;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,9 +47,11 @@ class OrganizationSettingsController
 
     public function catalog(Request $request, string $catalog): Response
     {
+        $organization = $request->user()->employeeProfile->organization;
+
         return Inertia::render('administration/Catalog', [
             'catalog' => $catalog,
-            'entries' => $this->entries($request, $catalog)->orderBy('name')->get(),
+            'entries' => $this->entries($organization, $catalog)->orderBy('name')->get(),
             'timezones' => $catalog === 'locations' ? DateTimeZone::listIdentifiers() : [],
             'holidayCalendars' => $catalog === 'locations' ? $request->user()->employeeProfile->organization
                 ->holidayCalendars()->orderBy('name')->get(['id', 'name']) : [],
@@ -61,6 +69,48 @@ class OrganizationSettingsController
         return $this->saveEntry($request, $catalog, $entry);
     }
 
+    public function destroyEntry(Request $request, string $catalog, int $entry): RedirectResponse
+    {
+        $this->deleteEntries($request, $catalog, [$entry]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Entry deleted.')]);
+
+        return to_route('administration.catalog.index', $catalog);
+    }
+
+    public function destroySelected(DeleteSelectedRecords $request, string $catalog): RedirectResponse
+    {
+        $this->deleteEntries($request, $catalog, $request->ids());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Selected entries deleted.')]);
+
+        return to_route('administration.catalog.index', $catalog);
+    }
+
+    /** @param list<int> $ids */
+    private function deleteEntries(Request $request, string $catalog, array $ids): void
+    {
+        OrganizationAdminWrite::run($request->user(), function (Organization $organization) use ($catalog, $ids): void {
+            $entries = $this->entries($organization, $catalog)->findOrFail($ids);
+            $column = match ($catalog) {
+                'positions' => 'position_id',
+                'locations' => 'location_id',
+                'contract-types' => 'contract_type_id',
+                default => abort(404),
+            };
+
+            foreach ($entries as $entry) {
+                if ($organization->employeeProfiles()->where($column, $entry->id)->exists()
+                    || ($catalog !== 'positions' && LeavePolicyVersion::query()->where($column, $entry->id)->exists())
+                    || ($catalog === 'locations' && LeaveApprovalWorkflow::query()->where('location_id', $entry->id)->exists())) {
+                    throw ValidationException::withMessages([
+                        'deletion' => __('The entry “:name” is used by an employee profile, leave policy, or approval workflow.', ['name' => $entry->getAttribute('name')]),
+                    ]);
+                }
+
+                $entry->delete();
+            }
+        });
+    }
+
     private function saveEntry(Request $request, string $catalog, ?int $entryId = null): RedirectResponse
     {
         $actor = $request->user();
@@ -71,7 +121,7 @@ class OrganizationSettingsController
             $actor->unsetRelation('employeeProfile');
             abort_unless($actor->can('view-administration'), 403);
 
-            $entries = $this->entries($request, $catalog);
+            $entries = $this->entries($organization, $catalog);
             $entry = $entryId === null ? $entries->make() : $entries->findOrFail($entryId);
             $name = Rule::unique($entry->getTable())->where('organization_id', $organization->getKey());
 
@@ -91,10 +141,8 @@ class OrganizationSettingsController
     }
 
     /** @return HasMany<Position, *>|HasMany<Location, *>|HasMany<ContractType, *> */
-    private function entries(Request $request, string $catalog): HasMany
+    private function entries(Organization $organization, string $catalog): HasMany
     {
-        $organization = $request->user()->employeeProfile->organization;
-
         return match ($catalog) {
             'positions' => $organization->positions(),
             'locations' => $organization->locations(),

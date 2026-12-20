@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Administration;
 
 use App\Enums\EmployeeRole;
+use App\Http\Requests\DeleteSelectedRecords;
+use App\Models\LeaveApprovalWorkflow;
+use App\Models\LeavePolicyVersion;
 use App\Models\Organization;
 use App\Models\Team;
+use App\Support\OrganizationAdminWrite;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,6 +50,41 @@ class TeamController
     public function update(Request $request, int $team): RedirectResponse
     {
         return $this->save($request, $team);
+    }
+
+    public function destroy(Request $request, int $team): RedirectResponse
+    {
+        $this->deleteTeams($request, [$team]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Team deleted.')]);
+
+        return to_route('administration.teams.index');
+    }
+
+    public function destroySelected(DeleteSelectedRecords $request): RedirectResponse
+    {
+        $this->deleteTeams($request, $request->ids());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Selected teams deleted.')]);
+
+        return to_route('administration.teams.index');
+    }
+
+    /** @param list<int> $ids */
+    private function deleteTeams(Request $request, array $ids): void
+    {
+        OrganizationAdminWrite::run($request->user(), function (Organization $organization) use ($ids): void {
+            $teams = $organization->teams()->findOrFail($ids);
+
+            foreach ($teams as $team) {
+                if (LeavePolicyVersion::query()->where('team_id', $team->id)->exists()
+                    || LeaveApprovalWorkflow::query()->where('team_id', $team->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'deletion' => __('The team “:name” is used by a leave policy or approval workflow.', ['name' => $team->name]),
+                    ]);
+                }
+
+                $team->delete();
+            }
+        });
     }
 
     private function form(Organization $organization, ?Team $team = null): Response

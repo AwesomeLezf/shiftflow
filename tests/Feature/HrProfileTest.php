@@ -60,6 +60,39 @@ class HrProfileTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('kind');
         $this->patchJson(route('administration.hr-fields.fields.update', [$category, $field]), [...$definition, 'options' => ['PHP']])
             ->assertUnprocessable()->assertJsonValidationErrors('options');
+
+        $bulkDelete = route('administration.hr-fields.fields.destroy-selected', $category);
+        $this->deleteJson($bulkDelete, ['ids' => [$private->id, $field->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('deletion');
+        $this->assertModelExists($private);
+        $this->assertModelExists($field);
+        $this->get($history)->assertInertia(fn (Assert $page) => $page->has('changes.data', 2));
+        $this->delete(route('administration.hr-fields.fields.destroy', [$category, $private]))
+            ->assertRedirect(route('administration.hr-fields.index'));
+        $this->assertModelMissing($private);
+    }
+
+    public function test_admin_can_bulk_delete_unused_fields_only_from_the_selected_category(): void
+    {
+        $organization = Organization::query()->create(['name' => 'Studio', 'slug' => 'studio', 'timezone' => 'UTC']);
+        $admin = $this->person($organization, EmployeeRole::Administrator);
+        $category = $organization->hrFieldCategories()->create(['name' => 'Training']);
+        $otherCategory = $organization->hrFieldCategories()->create(['name' => 'Private']);
+        $definition = [
+            'kind' => 'text',
+            'permissions' => ['employee' => 'hidden', 'team_manager' => 'hidden', 'administrator' => 'edit'],
+        ];
+        $first = $category->fields()->create([...$definition, 'name' => 'First']);
+        $second = $category->fields()->create([...$definition, 'name' => 'Second']);
+        $other = $otherCategory->fields()->create([...$definition, 'name' => 'Other']);
+        $url = route('administration.hr-fields.fields.destroy-selected', $category);
+
+        $this->actingAs($admin->user)->deleteJson($url, ['ids' => [$first->id, $other->id]])->assertNotFound();
+        $this->assertModelExists($first);
+        $this->delete($url, ['ids' => [$first->id, $second->id]])->assertRedirect(route('administration.hr-fields.index'));
+        $this->assertModelMissing($first);
+        $this->assertModelMissing($second);
+        $this->assertModelExists($other);
     }
 
     private function person(Organization $org, EmployeeRole $role): EmployeeProfile
