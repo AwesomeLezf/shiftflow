@@ -18,6 +18,7 @@ export type Auth = {
     canViewApprovals: boolean;
     canViewTeamCalendar: boolean;
     canViewPeople: boolean;
+    showSetupGuide: boolean;
 };
 
 export type EmployeeRole = 'employee' | 'team_manager' | 'administrator';

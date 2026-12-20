@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import {
     BriefcaseBusiness,
     CalendarDays,
     CalendarPlus,
     CalendarRange,
     Gauge,
+    ListTodo,
     ListChecks,
     Network,
     Settings2,
@@ -15,7 +17,7 @@ import {
 } from '@lucide/vue';
 import NavMain from '@/components/NavMain.vue';
 import { useLocale } from '@/composables/useLocale';
-import { workspace } from '@/routes/administration';
+import { setupGuide, workspace } from '@/routes/administration';
 import { index as workflows } from '@/routes/administration/approval-workflows';
 import { index as balances } from '@/routes/administration/balances';
 import { index as catalog } from '@/routes/administration/catalog';
@@ -31,6 +33,7 @@ import { index as teams } from '@/routes/administration/teams';
 import { show as calendar } from '@/routes/administration/working-calendar';
 
 const { t } = useLocale();
+const page = usePage();
 </script>
 
 <template>
@@ -38,6 +41,15 @@ const { t } = useLocale();
         :label="t('Organization')"
         :match-children="true"
         :items="[
+            ...(page.props.auth.showSetupGuide
+                ? [
+                      {
+                          title: t('Setup guide'),
+                          href: setupGuide(),
+                          icon: ListTodo,
+                      },
+                  ]
+                : []),
             { title: t('Employees'), href: employees(), icon: Users },
             { title: t('Teams'), href: teams(), icon: Network },
             {

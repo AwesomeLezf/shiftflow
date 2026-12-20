@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Notifications\LeaveRequestNotification;
+use App\Support\OrganizationSetup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
@@ -63,6 +64,10 @@ class HandleInertiaRequests extends Middleware
                 'canViewPeople' => $user?->employeeProfile?->is_active === true,
                 'canViewTeamCalendar' => $user?->employeeProfile?->is_active === true,
                 'canViewApprovals' => fn () => $user?->can('view-approvals') ?? false,
+                'showSetupGuide' => fn () => $request->routeIs('administration.*')
+                    && $user?->can('view-administration')
+                    && ($request->routeIs('administration.setup-guide')
+                        || app(OrganizationSetup::class)->needsGuide($user->employeeProfile->organization)),
             ],
             'unreadNotifications' => fn () => $user?->employeeProfile?->is_active === true
                 ? $user->unreadNotifications()->where('type', LeaveRequestNotification::DATABASE_TYPE)->count()

@@ -12,6 +12,7 @@ use App\Http\Controllers\Administration\LeaveSettingsController;
 use App\Http\Controllers\Administration\LeaveTypeController;
 use App\Http\Controllers\Administration\OpeningBalanceController;
 use App\Http\Controllers\Administration\OrganizationSettingsController;
+use App\Http\Controllers\Administration\SetupGuideController;
 use App\Http\Controllers\Administration\TeamController;
 use App\Http\Controllers\HrProfileController;
 use App\Http\Controllers\LanguagePreferenceController;
@@ -68,6 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('administration')->name('administration.')->can('view-administration')->group(function () {
         Route::get('/', [WorkspaceController::class, 'administration'])->name('workspace');
+        Route::get('setup-guide', SetupGuideController::class)->name('setup-guide');
 
         Route::post('employee-views', [EmployeeSavedViewController::class, 'store'])->name('employee-views.store');
         Route::delete('employees', [EmployeeController::class, 'destroySelected'])->name('employees.destroy-selected');

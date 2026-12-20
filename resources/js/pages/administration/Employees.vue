@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
+import { setupGuide } from '@/routes/administration';
 import { store as saveView } from '@/routes/administration/employee-views';
 import {
     create,
@@ -117,6 +118,27 @@ function storeView() {
                 ></Button
             >
         </template>
+
+        <section
+            v-if="page.props.auth.showSetupGuide"
+            class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/25 bg-accent p-4 sm:p-5"
+        >
+            <div class="grid gap-1">
+                <h2 class="font-semibold">
+                    {{ t('Set up your organization') }}
+                </h2>
+                <p class="text-sm text-muted-foreground">
+                    {{
+                        t(
+                            'Start with a team, then add people and configure leave.',
+                        )
+                    }}
+                </p>
+            </div>
+            <Button as-child>
+                <Link :href="setupGuide()">{{ t('Open setup guide') }}</Link>
+            </Button>
+        </section>
 
         <form
             class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
