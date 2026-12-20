@@ -8,7 +8,13 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
-import { destroy, index, store, update } from '@/routes/administration/teams';
+import {
+    create,
+    destroy,
+    index,
+    store,
+    update,
+} from '@/routes/administration/teams';
 import type { Employee, NamedEntry } from '@/types/administration';
 
 const props = defineProps<{
@@ -57,9 +63,14 @@ function save() {
 <template>
     <AdminSection :title="team?.name ?? t('Add team')">
         <template #actions>
-            <Button variant="outline" as-child
-                ><Link :href="index()">{{ t('Back to teams') }}</Link></Button
-            >
+            <div class="flex flex-wrap gap-2">
+                <Button variant="outline" as-child>
+                    <Link :href="index()">{{ t('Back to teams') }}</Link>
+                </Button>
+                <Button v-if="team" as-child>
+                    <Link :href="create()">{{ t('Add another team') }}</Link>
+                </Button>
+            </div>
         </template>
 
         <form class="grid max-w-3xl gap-5" @submit.prevent="save">
