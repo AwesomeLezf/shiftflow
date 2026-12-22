@@ -16,12 +16,12 @@ class WorkingCalendar
     public static function forEmployee(EmployeeProfile $employee, CarbonImmutable $start, CarbonImmutable $end): self
     {
         $organization = $employee->organization;
-        $calendarId = $employee->holidayCalendarId();
-        $calendar = $calendarId === null ? null : $organization->holidayCalendars()->whereKey($calendarId)->first();
-        $holidays = $calendar?->holidays()->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->pluck('date')->filter(fn (string $date) => in_array(CarbonImmutable::parse($date, 'UTC')->dayOfWeekIso, $organization->working_days, true));
+        $holidays = array_filter(
+            array_keys($organization->holidayCalendar?->holidaysBetween($start, $end) ?? []),
+            fn (string $date) => in_array(CarbonImmutable::parse($date, 'UTC')->dayOfWeekIso, $organization->working_days, true),
+        );
 
-        return new self($organization->working_days, array_values($holidays?->all() ?? []));
+        return new self($organization->working_days, array_values($holidays));
     }
 
     /** @return array<int, int> */

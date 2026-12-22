@@ -5,7 +5,6 @@ namespace App\Leave\Calendar;
 use App\Enums\EmployeeRole;
 use App\Enums\LeaveRequestStatus;
 use App\Models\EmployeeProfile;
-use App\Models\Holiday;
 use App\Models\LeaveApprovalStep;
 use App\Models\LeaveRequest;
 use App\Models\Organization;
@@ -61,11 +60,7 @@ class TeamCalendar
     public function range(EmployeeProfile $viewer, Collection $people, CarbonImmutable $start, CarbonImmutable $end): array
     {
         $organization = $viewer->organization;
-        $calendarIds = $people->map(fn (EmployeeProfile $person) => $person->holidayCalendarId())->filter()->unique()->values();
-        $holidays = Holiday::query()->whereIn('holiday_calendar_id', $organization->holidayCalendars()
-            ->whereKey($calendarIds->all())->select('holiday_calendars.id')->getQuery())
-            ->where('date', '>=', $start->toDateString())->where('date', '<', $end->toDateString())
-            ->get()->groupBy('holiday_calendar_id')->map(fn ($calendar) => $calendar->keyBy('date'));
+        $holidays = $organization->holidayCalendar?->holidaysBetween($start, $end->subDay()) ?? [];
 
         $requests = LeaveRequest::query()->inOrganization($organization->id)
             ->whereIn('employee_profile_id', $people->modelKeys())
@@ -82,23 +77,16 @@ class TeamCalendar
 
         $weekdays = [];
         for ($date = $start; $date < $end; $date = $date->addDay()) {
-            $weekdays[$date->toDateString()] = in_array($date->dayOfWeekIso, $organization->working_days, true);
+            $weekdays[$date->toDateString()] = in_array($date->dayOfWeekIso, $organization->working_days, true)
+                && ! isset($holidays[$date->toDateString()]);
         }
         $counts = [];
 
-        $holidayEvents = [];
         $events = [];
         foreach ($people as $person) {
-            $daysOff = $holidays->get($person->holidayCalendarId() ?? 0);
             $working = [];
             foreach ($weekdays as $date => $workingDay) {
-                $holiday = $daysOff?->get($date);
-                if ($holiday instanceof Holiday) {
-                    $name = $holiday->source === 'poland' ? __($holiday->name) : $holiday->name;
-                    $holidayEvents[$date][$name] = ($holidayEvents[$date][$name] ?? 0) + 1;
-                }
-
-                if ($holiday !== null || ! $workingDay) {
+                if (! $workingDay) {
                     $counts[$date]['off'] = ($counts[$date]['off'] ?? 0) + 1;
 
                     continue;
@@ -142,11 +130,14 @@ class TeamCalendar
             }
         }
 
-        foreach ($holidayEvents as $date => $names) {
-            foreach ($names as $name => $count) {
+        if ($people->isNotEmpty()) {
+            foreach ($holidays as $date => $name) {
                 $events[] = [
-                    'kind' => 'holiday', 'name' => (string) $name, 'count' => $count,
-                    'start' => $date, 'end' => CarbonImmutable::parse($date, 'UTC')->addDay()->toDateString(),
+                    'kind' => 'holiday',
+                    'name' => $name,
+                    'count' => $people->count(),
+                    'start' => $date,
+                    'end' => CarbonImmutable::parse($date, 'UTC')->addDay()->toDateString(),
                 ];
             }
         }

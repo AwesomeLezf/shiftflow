@@ -116,7 +116,6 @@ class EmployeeController
             ]),
             'positions' => $organization->positions()->orderBy('name')->get(['id', 'name']),
             'locations' => $organization->locations()->orderBy('name')->get(['id', 'name', 'timezone']),
-            'holidayCalendars' => $organization->holidayCalendars()->orderBy('name')->get(['id', 'name']),
             'contractTypes' => $organization->contractTypes()->orderBy('name')->get(['id', 'name']),
             'teams' => $organization->teams()->orderBy('name')->get(['id', 'name']),
         ]);
@@ -146,7 +145,6 @@ class EmployeeController
                 'is_active' => ['required', 'boolean'],
                 'position_id' => ['nullable', 'integer', $inOrganization('positions')],
                 'location_id' => ['nullable', 'integer', $inOrganization('locations')],
-                'holiday_calendar_id' => ['nullable', 'integer', $inOrganization('holiday_calendars')],
                 'contract_type_id' => ['nullable', 'integer', $inOrganization('contract_types')],
                 'work_phone' => ['nullable', 'string', 'max:40', 'regex:/^[+0-9(). -]+$/'],
                 'birthday_month_day' => ['bail', 'nullable', 'string', 'regex:/^\d{2}-\d{2}$/', function (string $attribute, string $value, \Closure $fail): void {

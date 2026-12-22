@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** @property list<int> $working_days */
 #[Fillable(['name', 'slug', 'timezone', 'working_days', 'minutes_per_workday'])]
@@ -44,6 +45,12 @@ class Organization extends Model
     public function holidayCalendars(): HasMany
     {
         return $this->hasMany(HolidayCalendar::class);
+    }
+
+    /** @return HasOne<HolidayCalendar, $this> */
+    public function holidayCalendar(): HasOne
+    {
+        return $this->hasOne(HolidayCalendar::class)->oldestOfMany();
     }
 
     /** @return HasMany<LeaveType, $this> */

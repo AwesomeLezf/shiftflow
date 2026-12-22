@@ -32,10 +32,10 @@ class MvpAcceptanceTest extends TestCase
         $this->actingAs($admin->user)->withoutVite();
         $calendar = $org->holidayCalendars()->create(['name' => 'Poland']);
         $import = route('administration.holiday-calendars.import', $calendar);
-        $this->post($import, ['year' => 2026])->assertRedirect();
-        $this->post($import, ['year' => 2026])->assertRedirect();
-        $this->assertSame(14, $calendar->holidays()->count());
-        $employee->update(['holiday_calendar_id' => $calendar->id, 'hired_on' => '2025-01-01']);
+        $this->post($import)->assertRedirect();
+        $this->post($import)->assertRedirect();
+        $this->assertTrue($calendar->refresh()->polish_holidays_imported);
+        $employee->update(['hired_on' => '2025-01-01']);
 
         $pool = $org->leaveTypes()->create(['name' => 'Annual pool', 'unit' => 'days', 'balance_mode' => 'own', 'approver_profile_id' => $admin->id]);
         $shared = $org->leaveTypes()->create(['name' => 'Shared time off', 'unit' => 'days', 'balance_mode' => 'shared',

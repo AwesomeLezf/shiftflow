@@ -81,7 +81,7 @@ const page = usePage();
                 icon: Workflow,
             },
             {
-                title: t('Holiday calendars'),
+                title: t('Company holiday calendar'),
                 href: holidays(),
                 icon: CalendarPlus,
             },

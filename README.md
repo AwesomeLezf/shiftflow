@@ -12,7 +12,7 @@ The MVP acceptance scenarios are complete through SF-19. The core workflow runs 
 - **Notifications** — get an in-app update and an email when a request is submitted, assigned for review, or decided.
 - **Leave policies** — configure effective-dated accrual rules, preview annual or monthly grants, and record a calculation for review.
 - **Balances** — post scheduled accruals and annual carryover, record manual adjustments with reasons, and review balance history.
-- **Holiday calendars** — preview and import Polish public holidays for 2025–2035, add company days off, and apply calendars to employees or locations.
+- **Company holiday calendar** — enable recurring Polish public holidays and add company days off manually or from XML.
 - **Team calendar** — see approved absences, applicable holidays, and daily availability in month, week, or agenda views. Filter by team, employee, event status, or visible leave type.
 - **Approval workflows** — save versioned team and location rules, assign individual or group steps with substitute approvers, and enable automatic approval for selected rules.
 - **Request rules** — configure warnings or blocks per leave type for duration, notice, backdating, hire date, weekly limits, and substitutes. Leave types can also enable reasons and private attachments.
@@ -64,9 +64,19 @@ The queue worker writes local email messages to `storage/logs/laravel.log` with 
 2. Sign in as the employee. In **My workspace → New request**, choose the type, enter a weekday date range within that year, preview the deduction, and submit the request.
 3. Sign in as the team manager. In **Approvals**, open the request and approve or reject it. The employee can see the outcome and any comment under **My requests**.
 
-## Holiday calendars
+## Company holiday calendar
 
-Go to **Administration → Leave setup → Holiday calendars**, create a calendar, choose a year, and preview the import. The built-in import uses the [Polish public holidays act](https://eli.gov.pl/eli/DU/2025/296/ogl/pol) and keeps existing dates. Add company-specific days off manually. Assign the calendar in an employee profile or under **Organization settings → Locations**. An employee assignment takes priority over their location. Calendar changes affect new requests, while submitted requests keep the amount recorded at submission.
+Go to **Administration → Leave setup → Company holiday calendar**. Create the calendar and enable recurring Polish public holidays once. Fixed holidays repeat by day and month, and movable holidays are calculated from Easter. The built-in rules follow the [Polish public holidays act](https://eli.gov.pl/eli/DU/2025/296/ogl/pol) as published in 2025.
+
+Add company-specific days off manually or import a file using **Import XML**. Use one full date per entry. Already saved entries with the same date are kept. An XML file can contain up to 1,000 entries and be up to 256 KB.
+
+```xml
+<holidays>
+    <holiday date="2027-01-02" name="Company day off" />
+</holidays>
+```
+
+The calendar applies to everyone in the organization. If the organization previously had several calendars, the first one created now applies company-wide. Data from the other calendars remains in storage. Calendar changes affect new requests, while submitted requests keep the amount recorded at submission.
 
 ## Tests
 

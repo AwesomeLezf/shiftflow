@@ -25,7 +25,6 @@ class LeaveRequestRulesTest extends TestCase
         [$org, $admin, $employee, $type] = $this->setupOrganization();
         $calendar = $org->holidayCalendars()->create(['name' => 'Office']);
         $calendar->holidays()->create(['date' => '2026-12-22', 'name' => 'Office closure', 'source' => 'manual']);
-        $employee->update(['holiday_calendar_id' => $calendar->id]);
         $this->saveRules($admin, $type, [
             'minimum_length' => ['mode' => 'warn', 'value' => 2],
             'advance_notice' => ['mode' => 'warn', 'value' => 4],

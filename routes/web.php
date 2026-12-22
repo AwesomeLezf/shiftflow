@@ -116,8 +116,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::get('/', [HolidayCalendarController::class, 'index'])->name('index');
                 Route::post('/', [HolidayCalendarController::class, 'store'])->name('store');
                 Route::post('{calendar}/import', [HolidayCalendarController::class, 'import'])->name('import');
+                Route::get('{calendar}/import-xml', [HolidayCalendarController::class, 'showXmlImport'])->name('show-xml-import');
+                Route::post('{calendar}/import-xml', [HolidayCalendarController::class, 'importXml'])->name('import-xml');
                 Route::post('{calendar}/days', [HolidayCalendarController::class, 'storeDay'])->name('days.store');
                 Route::delete('{calendar}/days/{holiday}', [HolidayCalendarController::class, 'destroyDay'])->name('days.destroy');
+                Route::delete('{calendar}/recurring-days/{holiday}', [HolidayCalendarController::class, 'destroyRecurringDay'])->name('recurring-days.destroy');
             });
 
         Route::post('approval-workflows/{leaveType}/versions', [ApprovalWorkflowController::class, 'store'])

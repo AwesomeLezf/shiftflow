@@ -23,6 +23,7 @@ class OrganizationSetup
         $profiles = $organization->employeeProfiles();
         $employees = (clone $profiles)->where('is_active', true)->where('role', EmployeeRole::Employee);
         $types = $organization->leaveTypes();
+        $holidayCalendar = $organization->holidayCalendar;
         $year = Date::now($organization->timezone)->year;
 
         return [
@@ -36,7 +37,9 @@ class OrganizationSetup
                         ->where('employee_profiles.organization_id', $organization->id)
                         ->where('employee_profiles.is_active', true)->where('employee_profiles.role', EmployeeRole::Employee))
                     ->exists(),
-                'holidays' => $organization->holidayCalendars()->whereHas('holidays')->exists(),
+                'holidays' => ($holidayCalendar->polish_holidays_imported ?? false)
+                    || ($holidayCalendar?->holidays()->exists() ?? false)
+                    || ($holidayCalendar?->recurringHolidays()->exists() ?? false),
                 'leaveType' => $types->exists(),
                 'approvals' => (clone $types)->where(fn (Builder $query) => $query
                     ->whereHas('approver', fn (Builder $approver) => $approver

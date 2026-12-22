@@ -44,8 +44,8 @@ class TeamCalendarController
         }
 
         $people = $calendar->people($profile, isset($data['team']) ? (int) $data['team'] : null)
-            ->with(['user:id,name', 'location:id,holiday_calendar_id'])
-            ->get(['id', 'user_id', 'location_id', 'holiday_calendar_id'])->sortBy('user.name')->values();
+            ->with('user:id,name')
+            ->get(['id', 'user_id'])->sortBy('user.name')->values();
         $selected = $people;
         if (isset($data['employee'])) {
             $employee = $people->find((int) $data['employee']);

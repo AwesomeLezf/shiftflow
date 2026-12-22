@@ -14,10 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property EmployeeRole $role
  * @property bool $is_active
  */
-#[Fillable(['organization_id', 'role', 'is_active', 'position_id', 'location_id', 'holiday_calendar_id', 'contract_type_id', 'hired_on', 'work_percentage', 'work_phone', 'birthday_month_day'])]
+#[Fillable(['organization_id', 'role', 'is_active', 'position_id', 'location_id', 'contract_type_id', 'hired_on', 'work_percentage', 'work_phone', 'birthday_month_day'])]
 class EmployeeProfile extends Model
 {
-    protected $hidden = ['work_email'];
+    protected $hidden = ['work_email', 'holiday_calendar_id'];
 
     /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
@@ -65,11 +65,6 @@ class EmployeeProfile extends Model
     public function leaveBalances(): HasMany
     {
         return $this->hasMany(LeaveBalance::class);
-    }
-
-    public function holidayCalendarId(): ?int
-    {
-        return $this->holiday_calendar_id ?? $this->location->holiday_calendar_id ?? null;
     }
 
     /** @return HasMany<EmployeeProfile, Organization> */

@@ -19,8 +19,8 @@ Run `php artisan test --compact --filter=MvpAcceptanceTest` to exercise the comp
 
 | Role | Expected outcome |
 | --- | --- |
-| Administrator | Import the same holidays twice, post the annual grant twice, configure team-specific approvals, and keep confidential HR fields outside the employee and manager views. |
-| Employee | See one working day for 24–28 December in the assigned holiday calendar, reserve it from the shared balance, receive the final decision, and cancel the approved request before it starts. |
+| Administrator | Enable recurring holidays, import the same XML file twice, post the annual grant twice, configure team-specific approvals, and keep confidential HR fields outside the employee and manager views. |
+| Employee | See one working day for 24–28 December in the company holiday calendar, reserve it from the shared balance, receive the final decision, and cancel the approved request before it starts. |
 | Team manager | Find the assigned request in the queue, approve its first step once, and leave the amount reserved until the final decision. |
 | Administrator in a second organization | Receive `404` for the first organization's request, HR profile, and balance. |
 

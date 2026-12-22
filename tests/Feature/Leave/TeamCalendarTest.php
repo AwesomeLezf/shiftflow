@@ -74,7 +74,7 @@ class TeamCalendarTest extends TestCase
         $this->actingAs($viewer->user->fresh())->getJson($this->eventsUrl())->assertForbidden();
     }
 
-    public function test_availability_uses_workdays_approved_leave_and_assigned_holidays(): void
+    public function test_availability_uses_workdays_approved_leave_and_company_holidays(): void
     {
         $organization = $this->organization('studio');
         $viewer = $this->profile($organization, 'Ada', EmployeeRole::Administrator);
@@ -82,7 +82,7 @@ class TeamCalendarTest extends TestCase
         $calendar = $organization->holidayCalendars()->create(['name' => 'Local']);
         $calendar->holidays()->create(['date' => '2026-12-25', 'name' => 'Office closure', 'source' => 'manual']);
         $location = $organization->locations()->create([
-            'name' => 'Warsaw', 'timezone' => 'Europe/Warsaw', 'holiday_calendar_id' => $calendar->id,
+            'name' => 'Warsaw', 'timezone' => 'Europe/Warsaw',
         ]);
         $employee->update(['location_id' => $location->id]);
         $days = $this->leaveType($organization, $viewer, 'Annual leave');
@@ -98,14 +98,15 @@ class TeamCalendarTest extends TestCase
             ->assertJsonFragment(['start' => '2026-12-24', 'end' => '2026-12-25', 'employee' => 'Sam'])
             ->assertJsonFragment(['start' => '2026-12-28', 'end' => '2026-12-29', 'employee' => 'Sam'])
             ->assertJsonPath('availability.2026-12-24.away', 1)
-            ->assertJsonPath('availability.2026-12-25.off', 1)
-            ->assertJsonPath('availability.2026-12-25.available', 1)
+            ->assertJsonPath('availability.2026-12-25.off', 2)
+            ->assertJsonPath('availability.2026-12-25.available', 0)
+            ->assertJsonPath('availability.2026-12-25.working_day', false)
             ->assertJsonPath('availability.2026-12-26.working_day', false)
             ->assertJsonPath('availability.2026-12-26.off', 2)
             ->assertJsonPath('availability.2026-12-28.available', 1)
             ->assertJsonPath('availability.2026-12-29.partial', 1)
             ->assertJsonMissingPath('availability.2026-12-30')
-            ->assertJsonFragment(['kind' => 'holiday', 'name' => 'Office closure', 'count' => 1]);
+            ->assertJsonFragment(['kind' => 'holiday', 'name' => 'Office closure', 'count' => 2]);
     }
 
     public function test_optional_substitute_is_validated_when_previewing_and_submitting(): void

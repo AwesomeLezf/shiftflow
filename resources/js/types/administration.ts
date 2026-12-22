@@ -22,7 +22,6 @@ export type Employee = {
     position_id: number | null;
     contract_type_id: number | null;
     location_id: number | null;
-    holiday_calendar_id: number | null;
     position: NamedEntry | null;
     teams: (NamedEntry & { pivot: { is_manager: boolean | number } })[];
 };

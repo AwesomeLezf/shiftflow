@@ -89,8 +89,8 @@ class WorkspaceController extends Controller
     {
         $today = CarbonImmutable::parse(Date::now($profile->organization->timezone)->toDateString(), 'UTC');
         $people = $calendar->people($profile, null)->whereKeyNot($profile->id)
-            ->with(['user:id,name', 'location:id,holiday_calendar_id'])
-            ->get(['id', 'user_id', 'location_id', 'holiday_calendar_id']);
+            ->with('user:id,name')
+            ->get(['id', 'user_id']);
         $range = $calendar->range($profile, $people, $today, $today->addDay());
 
         $away = [];

@@ -1,61 +1,60 @@
 <script setup lang="ts">
-import { Link, router, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import AdminField from '@/components/administration/AdminField.vue';
-import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
-import InputError from '@/components/InputError.vue';
+import AdminSection from '@/components/administration/AdminSection.vue';
+import MonthDayPicker from '@/components/administration/MonthDayPicker.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
 import {
     importMethod,
-    index,
+    showXmlImport,
     store,
 } from '@/routes/administration/holiday-calendars';
 import {
     destroy,
     store as storeDay,
 } from '@/routes/administration/holiday-calendars/days';
-import type { NamedEntry } from '@/types/administration';
-
-type Holiday = NamedEntry & { date: string; source: 'manual' | 'poland' };
-type PreviewDay = { date: string; name: string; existing: boolean };
+import { destroy as destroyRecurring } from '@/routes/administration/holiday-calendars/recurring-days';
 
 const props = defineProps<{
-    calendars: NamedEntry[];
+    calendarName: string | null;
+    hasLegacyCalendars: boolean;
     calendarId: number | null;
-    year: number;
-    holidays: Holiday[];
-    preview: PreviewDay[] | null;
-    importYears: number[];
+    holidays: {
+        id: number;
+        date: string;
+        name: string;
+        source: 'manual' | 'xml';
+    }[];
+    recurringHolidays: { id: number; name: string; monthDay: string }[];
+    polishHolidaysImported: boolean;
+    polishHolidayRules: { name: string; monthDay: string | null }[];
     sourceUrl: string;
 }>();
 
 const { locale, t } = useLocale();
-const chosenCalendar = ref(props.calendarId);
-const chosenYear = ref(props.year);
-const removing = ref<number | null>(null);
+const removing = ref<string | null>(null);
 const calendarForm = useForm({ name: '' });
-const dayForm = useForm({ name: '', date: '', year: props.year });
-const importForm = useForm({ year: props.year });
+const dayForm = useForm({
+    name: '',
+    frequency: 'once',
+    date: '',
+    day: null as number | null,
+    month: null as number | null,
+});
+const importForm = useForm({});
 const removeForm = useForm({});
-const newCount = computed(
-    () => props.preview?.filter((day) => !day.existing).length ?? 0,
-);
-const selected = computed(() =>
-    index({ query: { calendar: props.calendarId, year: props.year } }),
-);
-const previewLink = computed(() =>
-    index({
-        query: { calendar: props.calendarId, year: props.year, preview: 1 },
-    }),
-);
-const calendarName = computed(
-    () =>
-        props.calendars.find((calendar) => calendar.id === props.calendarId)
-            ?.name,
-);
+const daysOff = computed(() => [
+    ...props.recurringHolidays.map((day) => ({
+        ...day,
+        date: null,
+        source: 'recurring' as const,
+    })),
+    ...props.holidays.map((day) => ({ ...day, monthDay: null })),
+]);
 const formatter = computed(
     () =>
         new Intl.DateTimeFormat(locale.value, {
@@ -63,28 +62,37 @@ const formatter = computed(
             timeZone: 'UTC',
         }),
 );
-
-watch(
-    () => [props.calendarId, props.year],
-    () => {
-        chosenCalendar.value = props.calendarId;
-        chosenYear.value = props.year;
-        removing.value = null;
-        dayForm.reset();
-        dayForm.clearErrors();
-        importForm.clearErrors();
-    },
+const monthDayFormatter = computed(
+    () =>
+        new Intl.DateTimeFormat(locale.value, {
+            day: 'numeric',
+            month: 'long',
+            timeZone: 'UTC',
+        }),
 );
+const recurringDate = computed({
+    get: () => {
+        if (dayForm.month === null || dayForm.day === null) return '';
+        return [dayForm.month, dayForm.day]
+            .map((value) => String(value).padStart(2, '0'))
+            .join('-');
+    },
+    set: (value: string) => {
+        const [month, day] = value.split('-').map(Number);
+        dayForm.month = month;
+        dayForm.day = day;
+        dayForm.clearErrors('month', 'day');
+    },
+});
 
 function displayDate(date: string) {
     return formatter.value.format(new Date(date + 'T00:00:00Z'));
 }
 
-function selectCalendar() {
-    router.get(index().url, {
-        calendar: chosenCalendar.value,
-        year: chosenYear.value,
-    });
+function displayMonthDay(monthDay: string) {
+    return monthDayFormatter.value.format(
+        new Date('2000-' + monthDay + 'T00:00:00Z'),
+    );
 }
 
 function createCalendar() {
@@ -93,7 +101,6 @@ function createCalendar() {
 
 function importDays() {
     if (props.calendarId === null) return;
-    importForm.year = props.year;
     importForm.post(importMethod(props.calendarId).url, {
         preserveScroll: true,
     });
@@ -101,16 +108,16 @@ function importDays() {
 
 function addDay() {
     if (props.calendarId === null) return;
-    dayForm.year = props.year;
     dayForm.post(storeDay(props.calendarId).url, {
         preserveScroll: true,
-        onSuccess: () => dayForm.reset('name', 'date'),
+        onSuccess: () => dayForm.reset('name', 'date', 'day', 'month'),
     });
 }
 
-function removeDay(holiday: number) {
+function removeDay(holiday: number, recurring: boolean) {
     if (props.calendarId === null) return;
-    removeForm.delete(destroy({ calendar: props.calendarId, holiday }).url, {
+    const route = recurring ? destroyRecurring : destroy;
+    removeForm.delete(route({ calendar: props.calendarId, holiday }).url, {
         preserveScroll: true,
         onSuccess: () => {
             removing.value = null;
@@ -121,12 +128,25 @@ function removeDay(holiday: number) {
 
 <template>
     <AdminSection
-        :title="t('Holiday calendars')"
+        :title="t('Company holiday calendar')"
         :description="
-            t('Manage holiday calendars and review imports before saving.')
+            t('Manage holidays and days off for everyone in your organization.')
         "
     >
+        <template #actions>
+            <Button
+                v-if="calendarId !== null"
+                as-child
+                class="ml-auto self-start"
+            >
+                <Link :href="showXmlImport(calendarId)">
+                    {{ t('Import XML') }}
+                </Link>
+            </Button>
+        </template>
+
         <form
+            v-if="calendarId === null"
             class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
             @submit.prevent="createCalendar"
         >
@@ -152,99 +172,120 @@ function removeDay(holiday: number) {
             >
         </form>
 
-        <p v-if="calendarId === null" class="text-sm text-muted-foreground">
-            {{ t('No holiday calendars yet.') }}
-        </p>
-
         <template v-else>
-            <form
-                class="flex flex-wrap items-end gap-3"
-                @submit.prevent="selectCalendar"
+            <p
+                v-if="hasLegacyCalendars"
+                class="rounded-xl border bg-card p-4 text-sm"
             >
-                <AdminField id="calendar-filter" :label="t('Holiday calendar')">
-                    <AdminSelect id="calendar-filter" v-model="chosenCalendar">
-                        <option
-                            v-for="calendar in calendars"
-                            :key="calendar.id"
-                            :value="calendar.id"
+                {{
+                    t(
+                        'The first calendar created is used company-wide. Older calendar data is retained.',
+                    )
+                }}
+            </p>
+            <section class="grid gap-3 rounded-xl border bg-card p-4">
+                <h2 class="font-semibold">
+                    {{ t('Recurring Polish public holidays') }}
+                </h2>
+                <p class="text-sm text-muted-foreground">
+                    {{
+                        t(
+                            polishHolidaysImported
+                                ? 'Recurring Polish public holidays enabled.'
+                                : 'Enable once to add Polish public holidays to the company calendar every year.',
+                        )
+                    }}
+                </p>
+                <details :open="!polishHolidaysImported">
+                    <summary class="w-fit cursor-pointer text-sm font-medium">
+                        {{ t('View public holidays') }}
+                    </summary>
+                    <ul class="mt-2 divide-y">
+                        <li
+                            v-for="day in polishHolidayRules"
+                            :key="day.name"
+                            class="flex flex-wrap justify-between gap-2 py-2 text-sm"
                         >
-                            {{ calendar.name }}
-                        </option>
-                    </AdminSelect>
-                </AdminField>
-                <AdminField id="holiday-year" :label="t('Year')">
-                    <Input
-                        id="holiday-year"
-                        v-model.number="chosenYear"
-                        type="number"
-                        min="1900"
-                        max="9999"
-                        required
-                    />
-                </AdminField>
-                <Button type="submit" variant="outline">{{
-                    t('Show calendar')
-                }}</Button>
-            </form>
+                            <span>{{ day.name }}</span>
+                            <span class="text-muted-foreground">
+                                {{
+                                    day.monthDay
+                                        ? displayMonthDay(day.monthDay)
+                                        : t('Movable holiday')
+                                }}
+                            </span>
+                        </li>
+                    </ul>
+                    <a
+                        class="mt-2 inline-block text-sm underline"
+                        :href="sourceUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {{ t('Polish public holidays source') }}
+                    </a>
+                </details>
+                <Button
+                    v-if="!polishHolidaysImported"
+                    class="w-fit"
+                    :disabled="importForm.processing"
+                    @click="importDays"
+                >
+                    {{ t('Enable recurring holidays') }}
+                </Button>
+            </section>
 
             <section class="grid gap-3 rounded-xl border bg-card p-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="font-semibold">
-                        {{ calendarName }} · {{ year }}
-                    </h2>
-                    <Button
-                        v-if="importYears.includes(year) && !preview"
-                        variant="outline"
-                        as-child
-                    >
-                        <Link :href="previewLink" preserve-scroll>{{
-                            t('Preview import')
-                        }}</Link>
-                    </Button>
-                </div>
-                <p
-                    v-if="!importYears.includes(year)"
-                    class="text-sm text-muted-foreground"
-                >
-                    {{ t('Import for Poland is available for 2025–2035.') }}
-                </p>
-                <p
-                    v-if="!holidays.length"
-                    class="text-sm text-muted-foreground"
-                >
-                    {{ t('No days off in this year.') }}
+                <h2 class="font-semibold">
+                    {{ t('Additional days off') }} · {{ calendarName }}
+                </h2>
+                <p v-if="!daysOff.length" class="text-sm text-muted-foreground">
+                    {{ t('No additional days off.') }}
                 </p>
                 <ul v-else class="divide-y">
                     <li
-                        v-for="day in holidays"
-                        :key="day.id"
+                        v-for="day in daysOff"
+                        :key="day.source + day.id"
                         class="flex flex-wrap items-center justify-between gap-2 py-2"
                     >
                         <div>
                             <p>{{ day.name }}</p>
                             <p class="text-sm text-muted-foreground">
-                                <time :datetime="day.date">{{
-                                    displayDate(day.date)
-                                }}</time>
-                                ·
-                                {{
-                                    t(
-                                        day.source === 'poland'
-                                            ? 'Imported from Poland'
-                                            : 'Added manually',
-                                    )
-                                }}
+                                <template v-if="day.monthDay">
+                                    <time :datetime="day.monthDay">{{
+                                        displayMonthDay(day.monthDay)
+                                    }}</time>
+                                    · {{ t('Every year') }}
+                                </template>
+                                <template v-else-if="day.date">
+                                    <time :datetime="day.date">{{
+                                        displayDate(day.date)
+                                    }}</time>
+                                    ·
+                                    {{
+                                        t(
+                                            day.source === 'xml'
+                                                ? 'Imported from XML'
+                                                : 'Added manually',
+                                        )
+                                    }}
+                                </template>
                             </p>
                         </div>
                         <div
-                            v-if="removing === day.id"
+                            v-if="removing === day.source + day.id"
                             class="flex flex-wrap gap-2"
                         >
                             <Button
                                 size="sm"
                                 variant="destructive"
                                 :disabled="removeForm.processing"
-                                @click="removeDay(day.id)"
+                                @click="
+                                    removeDay(
+                                        day.id,
+                                        day.source === 'recurring',
+                                    )
+                                "
                             >
                                 {{ t('Confirm removal') }}
                             </Button>
@@ -260,60 +301,12 @@ function removeDay(holiday: number) {
                             size="sm"
                             variant="ghost"
                             :aria-label="t('Remove day off') + ' ' + day.name"
-                            @click="removing = day.id"
+                            @click="removing = day.source + day.id"
                         >
                             {{ t('Remove day off') }}
                         </Button>
                     </li>
                 </ul>
-            </section>
-
-            <section
-                v-if="preview"
-                class="grid gap-3 rounded-xl border bg-card p-4"
-            >
-                <h2 class="font-semibold">
-                    {{ t('Review holiday import') }} · {{ t('Poland') }} ·
-                    {{ year }}
-                </h2>
-                <p class="text-sm">
-                    {{ t('New dates') }}: {{ newCount }} ·
-                    {{ t('Already in calendar') }}:
-                    {{ preview.length - newCount }}
-                </p>
-                <a class="w-fit text-sm underline" :href="sourceUrl">{{
-                    t('Polish public holidays source')
-                }}</a>
-                <ul class="divide-y">
-                    <li
-                        v-for="day in preview"
-                        :key="day.date"
-                        class="flex flex-wrap justify-between gap-2 py-2 text-sm"
-                    >
-                        <span
-                            ><time :datetime="day.date">{{
-                                displayDate(day.date)
-                            }}</time>
-                            · {{ day.name }}</span
-                        >
-                        <span class="text-muted-foreground">{{
-                            t(day.existing ? 'Already in calendar' : 'New date')
-                        }}</span>
-                    </li>
-                </ul>
-                <InputError :message="importForm.errors.year" />
-                <div class="flex flex-wrap gap-2">
-                    <Button
-                        :disabled="newCount === 0 || importForm.processing"
-                        @click="importDays"
-                        >{{ t('Import holidays') }}</Button
-                    >
-                    <Button variant="outline" as-child
-                        ><Link :href="selected" preserve-scroll>{{
-                            t('Close preview')
-                        }}</Link></Button
-                    >
-                </div>
             </section>
 
             <form
@@ -324,7 +317,7 @@ function removeDay(holiday: number) {
                 <div class="grid gap-4 sm:grid-cols-2">
                     <AdminField
                         id="holiday-name"
-                        :label="t('Name')"
+                        :label="t('Holiday name')"
                         :error="dayForm.errors.name"
                         v-slot="{ errorId }"
                     >
@@ -337,6 +330,37 @@ function removeDay(holiday: number) {
                         />
                     </AdminField>
                     <AdminField
+                        id="holiday-frequency"
+                        :label="t('Repeat')"
+                        :error="dayForm.errors.frequency"
+                        v-slot="{ errorId }"
+                    >
+                        <AdminSelect
+                            id="holiday-frequency"
+                            v-model="dayForm.frequency"
+                            :aria-describedby="errorId"
+                        >
+                            <option value="once">{{ t('Once') }}</option>
+                            <option value="annual">
+                                {{ t('Every year') }}
+                            </option>
+                        </AdminSelect>
+                    </AdminField>
+                    <AdminField
+                        v-if="dayForm.frequency === 'annual'"
+                        id="holiday-recurring-date"
+                        :label="t('Day and month')"
+                        :error="dayForm.errors.day ?? dayForm.errors.month"
+                        v-slot="{ errorId }"
+                    >
+                        <MonthDayPicker
+                            id="holiday-recurring-date"
+                            v-model="recurringDate"
+                            :error-id="errorId"
+                        />
+                    </AdminField>
+                    <AdminField
+                        v-else
                         id="holiday-date"
                         :label="t('Date')"
                         :error="dayForm.errors.date"
@@ -346,8 +370,6 @@ function removeDay(holiday: number) {
                             id="holiday-date"
                             v-model="dayForm.date"
                             type="date"
-                            :min="year + '-01-01'"
-                            :max="year + '-12-31'"
                             required
                             :aria-describedby="errorId"
                         />
@@ -356,7 +378,10 @@ function removeDay(holiday: number) {
                 <Button
                     class="w-fit"
                     type="submit"
-                    :disabled="dayForm.processing"
+                    :disabled="
+                        dayForm.processing ||
+                        (dayForm.frequency === 'annual' && !recurringDate)
+                    "
                     >{{ t('Save day off') }}</Button
                 >
             </form>
