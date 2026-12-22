@@ -148,7 +148,11 @@ const features = [
                             variant="outline"
                             class="h-11 bg-card px-4"
                         >
-                            <a :href="repository">
+                            <a
+                                :href="repository"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
                                 <Code2 aria-hidden="true" />
                                 {{ t('View source') }}
                             </a>
