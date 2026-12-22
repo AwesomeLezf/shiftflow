@@ -6,6 +6,7 @@ import AdminDeleteButton from '@/components/administration/AdminDeleteButton.vue
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
+import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,6 +39,7 @@ const form = useForm<{
     balance_mode: BalanceMode;
     balance_source_id: number | null;
     annual_amount: string;
+    prorate_first_year: boolean;
     show_name_in_team_calendar: boolean;
 }>({
     name: '',
@@ -46,6 +48,7 @@ const form = useForm<{
     balance_mode: 'own',
     balance_source_id: null,
     annual_amount: '',
+    prorate_first_year: true,
     show_name_in_team_calendar: false,
 });
 const sources = computed(() =>
@@ -74,6 +77,7 @@ function edit(type?: LeaveType) {
         type?.annual_allowance_hundredths == null
             ? ''
             : String(type.annual_allowance_hundredths / 100);
+    form.prorate_first_year = type?.prorate_first_year ?? true;
     form.show_name_in_team_calendar = type?.show_name_in_team_calendar ?? false;
     form.clearErrors();
 }
@@ -296,7 +300,7 @@ function save() {
                     >
                         {{
                             t(
-                                'Each active employee receives this allowance. The first year is prorated from their hire date.',
+                                'Each active employee receives their own allowance.',
                             )
                         }}
                         <Link
@@ -342,6 +346,29 @@ function save() {
                         }}
                     </p>
                 </AdminField>
+                <div v-if="form.balance_mode === 'own'" class="grid gap-1">
+                    <label class="flex items-center gap-2 text-sm font-medium">
+                        <input
+                            v-model="form.prorate_first_year"
+                            type="checkbox"
+                            aria-describedby="leave-proration-help"
+                        />
+                        {{ t('Prorate the allowance from the hire date') }}
+                    </label>
+                    <p
+                        id="leave-proration-help"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{
+                            t(
+                                form.prorate_first_year
+                                    ? 'In the first year, the allowance covers the portion of the year after hiring.'
+                                    : 'The full annual allowance is available from the hire date.',
+                            )
+                        }}
+                    </p>
+                    <InputError :message="form.errors.prorate_first_year" />
+                </div>
                 <AdminField
                     id="calendar-show-type"
                     :label="t('Show approved leave type in team calendar')"

@@ -17,6 +17,7 @@ export type LeaveType = NamedEntry & {
     balance_source_id: number | null;
     balance_source: NamedEntry | null;
     annual_allowance_hundredths: number | null;
+    prorate_first_year: boolean;
     show_name_in_team_calendar: boolean;
 };
 export type LeaveEmployee = {

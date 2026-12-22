@@ -20,6 +20,32 @@ class LeaveBalanceAccountingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_a_type_can_grant_the_full_allowance_from_a_midyear_hire_date(): void
+    {
+        $this->travelTo(Date::parse('2026-10-12T12:00:00Z'));
+        [$organization, $admin, $employee] = $this->setupBalance();
+        $employee->update(['hired_on' => '2026-07-01']);
+        $config = [
+            'name' => 'Additional leave', 'unit' => 'days', 'balance_mode' => 'own', 'annual_amount' => '26',
+        ];
+
+        $this->actingAs($admin->user)->withoutVite()->post(route('administration.leave-types.store'), [
+            ...$config, 'prorate_first_year' => false,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $pool = $organization->leaveTypes()->where('name', 'Additional leave')->sole();
+        $balance = $pool->balances()->where('employee_profile_id', $employee->id)->withAvailability()->sole();
+        $this->assertSame(2600, $balance->availableHundredths());
+        $this->get(route('administration.leave-types.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('leaveTypes.0.prorate_first_year', false));
+
+        $url = route('administration.leave-types.update', $pool);
+        $this->patch($url, $config)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertFalse($pool->defaultPolicy()->sole()->latestVersion->prorate_first_year);
+        $this->patch($url, [...$config, 'prorate_first_year' => true])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertTrue($pool->defaultPolicy()->sole()->latestVersion->prorate_first_year);
+        $this->assertSame(1, $balance->entries()->count());
+    }
+
     public function test_a_type_grants_a_prorated_default_allowance_with_individual_adjustments(): void
     {
         $this->travelTo(Date::parse('2026-10-12T12:00:00Z'));

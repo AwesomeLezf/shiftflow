@@ -37,6 +37,7 @@ class LeaveTypeController
                 ->map(fn (LeaveType $type) => [
                     ...$type->makeHidden('defaultPolicy')->toArray(),
                     'annual_allowance_hundredths' => $type->defaultPolicy?->latestVersion?->annual_hundredths,
+                    'prorate_first_year' => $type->defaultPolicy->latestVersion->prorate_first_year ?? true,
                 ]),
         ]);
     }
@@ -109,6 +110,7 @@ class LeaveTypeController
                 'show_name_in_team_calendar' => ['sometimes', 'required', 'boolean'],
                 'balance_source_id' => ['exclude_unless:balance_mode,shared', 'required', 'integer'],
                 'annual_amount' => ['exclude_unless:balance_mode,own', 'nullable', LeaveAmount::RULE],
+                'prorate_first_year' => ['exclude_unless:balance_mode,own', 'sometimes', 'required', 'boolean'],
             ], [
                 'annual_amount.regex' => __('Enter a non-negative amount with up to six whole digits and two decimal places.'),
             ]);
@@ -146,10 +148,11 @@ class LeaveTypeController
             }
 
             $amount = $data['annual_amount'] ?? null;
-            unset($data['annual_amount']);
+            $prorate = isset($data['prorate_first_year']) ? (bool) $data['prorate_first_year'] : null;
+            unset($data['annual_amount'], $data['prorate_first_year']);
             $type->fill([...$data, 'balance_source_id' => $sourceId])->save();
             if ($amount !== null) {
-                $this->saveDefaultAllowance($organization, $type, LeaveAmount::hundredths((string) $amount));
+                $this->saveDefaultAllowance($organization, $type, LeaveAmount::hundredths((string) $amount), $prorate);
             }
         });
 
@@ -158,10 +161,12 @@ class LeaveTypeController
         return to_route('administration.leave-types.index');
     }
 
-    private function saveDefaultAllowance(Organization $organization, LeaveType $type, int $amount): void
+    private function saveDefaultAllowance(Organization $organization, LeaveType $type, int $amount, ?bool $prorate): void
     {
         $policy = $type->defaultPolicy()->first();
-        if ($policy?->latestVersion?->annual_hundredths === $amount) {
+        $latest = $policy?->latestVersion;
+        $prorate ??= $latest->prorate_first_year ?? true;
+        if ($latest?->annual_hundredths === $amount && $latest->prorate_first_year === $prorate) {
             return;
         }
 
@@ -179,7 +184,7 @@ class LeaveTypeController
         $policy->versions()->updateOrCreate(['effective_from' => $date], [
             'annual_hundredths' => $amount,
             'frequency' => LeaveAccrualFrequency::Annual,
-            'prorate_first_year' => true,
+            'prorate_first_year' => $prorate,
         ]);
         $this->accruals->run($organization, CarbonImmutable::parse($date, 'UTC'), poolId: $type->id);
     }

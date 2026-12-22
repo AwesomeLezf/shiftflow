@@ -60,7 +60,7 @@ The queue worker writes local email messages to `storage/logs/laravel.log` with 
 
 ## Try the leave workflow
 
-1. Sign in as the administrator. In **Administration → Leave setup**, create a leave type in days with its own balance. Set a default annual allowance of 20 days and assign the demo team manager as approver. ShiftFlow grants the allowance to active profiles, prorating the first year from the hire date. To make an exception, open the employee’s balance and record an adjustment.
+1. Sign in as the administrator. In **Administration → Leave setup**, create a leave type in days with its own balance. Set a default annual allowance of 20 days and assign the demo team manager as approver. Choose whether to prorate the first year from the hire date or grant the full allowance from that date. To make an exception, open the employee’s balance and record an adjustment.
 2. Sign in as the employee. In **My workspace → New request**, choose the type, enter a weekday date range within that year, preview the deduction, and submit the request.
 3. Sign in as the team manager. In **Approvals**, open the request and approve or reject it. The employee can see the outcome and any comment under **My requests**.
 
