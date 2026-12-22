@@ -11,7 +11,6 @@ import { index as catalog } from '@/routes/administration/catalog';
 import { create as employeeCreate } from '@/routes/administration/employees';
 import { index as holidayCalendars } from '@/routes/administration/holiday-calendars';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
-import { index as openingBalances } from '@/routes/administration/opening-balances';
 import {
     create as teamCreate,
     index as teams,
@@ -26,12 +25,10 @@ type Step =
     | 'assignments'
     | 'holidays'
     | 'leaveType'
-    | 'approvals'
-    | 'balances';
+    | 'approvals';
 
 const props = defineProps<{
     progress: Record<Step, boolean>;
-    year: number;
     localMail: boolean;
 }>();
 const { t } = useLocale();
@@ -68,19 +65,10 @@ const steps = computed(() => [
         key: 'leaveType',
         title: 'Create a leave type',
         instructions:
-            'Enter a name such as Annual leave. Select Days and Own balance for annual leave, then save.',
+            'Create a leave type in days with its own balance. Enter the default annual allowance, such as 26 days, and save.',
         action: 'Leave types',
         href: leaveTypes(),
         done: props.progress.leaveType,
-    },
-    {
-        key: 'balances',
-        title: 'Give the employee an opening balance',
-        instructions:
-            'Select the leave type with its own balance, enter 20 days and give a reason. If you have not created any employees yet, select your own administrator profile. Set opening balances for other employees after their accounts are created.',
-        action: 'Opening balances',
-        href: openingBalances({ query: { year: props.year } }),
-        done: props.progress.balances,
     },
     {
         key: 'positions',
@@ -105,7 +93,7 @@ const steps = computed(() => [
         key: 'people',
         title: 'Add an employee and a team manager',
         instructions:
-            'Choose the position, location and contract type you prepared. Create one Employee and one Team manager with different email addresses. Keep both accounts active, and assign them to a team if you created one.',
+            'Create one Employee and one Team manager with different email addresses. Set their position, location, contract type and hire date. Assign them to a team if you created one.',
         action: 'Add employee',
         href: employeeCreate(),
         done: props.progress.people,

@@ -2,14 +2,20 @@
 
 namespace App\Http\Controllers\Administration;
 
+use App\Enums\LeaveAccrualFrequency;
 use App\Enums\LeaveBalanceMode;
 use App\Enums\LeaveUnit;
 use App\Http\Requests\DeleteSelectedRecords;
+use App\Leave\Balances\PostLeaveAccruals;
+use App\Leave\LeaveAmount;
 use App\Models\LeaveRequest;
+use App\Models\LeaveType;
 use App\Models\Organization;
 use App\Support\OrganizationAdminWrite;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -17,15 +23,21 @@ use Inertia\Response;
 
 class LeaveTypeController
 {
+    public function __construct(private PostLeaveAccruals $accruals) {}
+
     public function index(Request $request): Response
     {
         $organization = $request->user()->employeeProfile->organization;
 
         return Inertia::render('administration/LeaveTypes', [
             'leaveTypes' => $organization->leaveTypes()
-                ->with('balanceSource:id,name')
+                ->with('balanceSource:id,name', 'defaultPolicy.latestVersion')
                 ->orderBy('name')
-                ->get(['id', 'name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'show_name_in_team_calendar']),
+                ->get(['id', 'name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'show_name_in_team_calendar'])
+                ->map(fn (LeaveType $type) => [
+                    ...$type->makeHidden('defaultPolicy')->toArray(),
+                    'annual_allowance_hundredths' => $type->defaultPolicy?->latestVersion?->annual_hundredths,
+                ]),
         ]);
     }
 
@@ -86,6 +98,9 @@ class LeaveTypeController
                 ? $organization->leaveTypes()->make()
                 : $organization->leaveTypes()->findOrFail($leaveTypeId);
 
+            if (is_string($request->input('annual_amount'))) {
+                $request->merge(['annual_amount' => str_replace(',', '.', $request->input('annual_amount'))]);
+            }
             $data = $request->validate([
                 'name' => ['required', 'string', 'max:255', Rule::unique('leave_types')->where('organization_id', $organization->id)->ignoreModel($type)],
                 'description' => ['nullable', 'string', 'max:1000'],
@@ -93,6 +108,9 @@ class LeaveTypeController
                 'balance_mode' => ['required', Rule::enum(LeaveBalanceMode::class)],
                 'show_name_in_team_calendar' => ['sometimes', 'required', 'boolean'],
                 'balance_source_id' => ['exclude_unless:balance_mode,shared', 'required', 'integer'],
+                'annual_amount' => ['exclude_unless:balance_mode,own', 'nullable', LeaveAmount::RULE],
+            ], [
+                'annual_amount.regex' => __('Enter a non-negative amount with up to six whole digits and two decimal places.'),
             ]);
 
             $mode = LeaveBalanceMode::from($data['balance_mode']);
@@ -127,11 +145,42 @@ class LeaveTypeController
                 ));
             }
 
+            $amount = $data['annual_amount'] ?? null;
+            unset($data['annual_amount']);
             $type->fill([...$data, 'balance_source_id' => $sourceId])->save();
+            if ($amount !== null) {
+                $this->saveDefaultAllowance($organization, $type, LeaveAmount::hundredths((string) $amount));
+            }
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Leave type saved.')]);
 
         return to_route('administration.leave-types.index');
+    }
+
+    private function saveDefaultAllowance(Organization $organization, LeaveType $type, int $amount): void
+    {
+        $policy = $type->defaultPolicy()->first();
+        if ($policy?->latestVersion?->annual_hundredths === $amount) {
+            return;
+        }
+
+        if ($policy === null) {
+            $names = $type->policies()->pluck('name');
+            $name = 'Default annual allowance';
+            for ($suffix = 2; $names->contains($name); $suffix++) {
+                $name = "Default annual allowance ($suffix)";
+            }
+            $policy = $organization->leavePolicies()->make(['leave_type_id' => $type->id, 'name' => $name]);
+            $policy->forceFill(['is_default' => true])->save();
+        }
+
+        $date = Date::today($organization->timezone)->toDateString();
+        $policy->versions()->updateOrCreate(['effective_from' => $date], [
+            'annual_hundredths' => $amount,
+            'frequency' => LeaveAccrualFrequency::Annual,
+            'prorate_first_year' => true,
+        ]);
+        $this->accruals->run($organization, CarbonImmutable::parse($date, 'UTC'), poolId: $type->id);
     }
 }

@@ -23,7 +23,7 @@ class LeavePolicyController
         $organization = $request->user()->employeeProfile->organization;
 
         return Inertia::render('administration/LeavePolicies', [
-            'policies' => $organization->leavePolicies()->with(['leaveType:id,name,unit', 'latestVersion'])
+            'policies' => $organization->leavePolicies()->where('is_default', false)->with(['leaveType:id,name,unit', 'latestVersion'])
                 ->withCount('versions')->orderBy('name')->orderBy('id')->paginate(20),
         ]);
     }
@@ -37,7 +37,7 @@ class LeavePolicyController
     {
         $organization = $request->user()->employeeProfile->organization;
 
-        return $this->form($organization, $organization->leavePolicies()->findOrFail($policy));
+        return $this->form($organization, $organization->leavePolicies()->where('is_default', false)->findOrFail($policy));
     }
 
     public function store(Request $request): RedirectResponse
@@ -67,7 +67,7 @@ class LeavePolicyController
     private function save(Request $request, ?int $policyId = null): RedirectResponse
     {
         $policy = OrganizationAdminWrite::run($request->user(), function (Organization $organization) use ($request, $policyId): LeavePolicy {
-            $policy = $policyId === null ? null : $organization->leavePolicies()->findOrFail($policyId);
+            $policy = $policyId === null ? null : $organization->leavePolicies()->where('is_default', false)->findOrFail($policyId);
             $sameOrganization = fn (string $table) => Rule::exists($table, 'id')->where('organization_id', $organization->id);
 
             foreach (['annual_amount', 'carryover_limit'] as $field) {

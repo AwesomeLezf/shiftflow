@@ -65,7 +65,7 @@ const statusClass = {
                     </div>
                 </dl>
                 <p v-else class="text-sm text-muted-foreground">
-                    {{ t('No opening balances for this year.') }}
+                    {{ t('No balances for this year.') }}
                 </p>
             </section>
             <section

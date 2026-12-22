@@ -20,6 +20,61 @@ class LeaveBalanceAccountingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_a_type_grants_a_prorated_default_allowance_with_individual_adjustments(): void
+    {
+        $this->travelTo(Date::parse('2026-10-12T12:00:00Z'));
+        [$organization, $admin, $employee, $pool] = $this->setupBalance();
+        $employee->update(['hired_on' => '2026-07-01']);
+        $imported = User::factory()->create()->employeeProfile()->create([
+            'organization_id' => $organization->id, 'role' => EmployeeRole::Employee,
+        ]);
+        $pool->balances()->create(['employee_profile_id' => $imported->id, 'year' => 2026, 'amount_hundredths' => 500]);
+        $location = $organization->locations()->create(['name' => 'Branch', 'timezone' => 'Europe/Warsaw']);
+        $branchEmployee = User::factory()->create()->employeeProfile()->create([
+            'organization_id' => $organization->id, 'role' => EmployeeRole::Employee, 'location_id' => $location->id,
+        ]);
+        $policy = $organization->leavePolicies()->create(['name' => 'Branch allowance', 'leave_type_id' => $pool->id]);
+        $policy->versions()->create([
+            'effective_from' => '2026-10-12', 'frequency' => 'annual',
+            'annual_hundredths' => 3000, 'location_id' => $location->id,
+        ]);
+        $url = route('administration.leave-types.update', $pool);
+        $config = ['name' => $pool->name, 'unit' => 'days', 'balance_mode' => 'own', 'annual_amount' => '26'];
+
+        $this->actingAs($admin->user)->withoutVite()->patch($url, $config)->assertSessionHasNoErrors()->assertRedirect();
+        $this->get(route('administration.leave-types.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('leaveTypes.0.annual_allowance_hundredths', 2600)
+                ->missing('leaveTypes.0.default_policy'));
+        $this->get(route('administration.setup-guide'))
+            ->assertInertia(fn (Assert $page) => $page->where('progress.leaveType', true)->missing('progress.balances'));
+        $balance = fn (EmployeeProfile $profile, int $year = 2026) => $pool->balances()
+            ->where('employee_profile_id', $profile->id)->where('year', $year)->withAvailability()->sole();
+        $this->assertSame(1300, $balance($employee)->availableHundredths());
+        $this->assertSame(2600, $balance($admin)->availableHundredths());
+        $this->assertSame(500, $balance($imported)->availableHundredths());
+        $this->assertSame(3000, $balance($branchEmployee)->availableHundredths());
+
+        $this->post(route('administration.employees.store'), [
+            'name' => 'New manager', 'email' => 'new-manager@example.test',
+            'role' => EmployeeRole::TeamManager->value, 'is_active' => true,
+            'hired_on' => '2026-10-01', 'team_ids' => [],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $manager = User::query()->where('email', 'new-manager@example.test')->sole()->employeeProfile;
+        $this->assertSame(650, $balance($manager)->availableHundredths());
+
+        $this->post(route('administration.balances.adjust', $balance($employee)), [
+            'direction' => 'increase', 'amount' => '2', 'reason' => 'Individual correction', 'operation_id' => (string) Str::uuid(),
+        ])->assertRedirect();
+        $this->artisan('leave:accrue')->expectsOutput('Posted 0 balance entries.')->assertSuccessful();
+        $this->assertSame(1500, $balance($employee)->availableHundredths());
+        $this->assertSame(2600, $balance($admin)->availableHundredths());
+
+        $this->travelTo(Date::parse('2027-01-02T12:00:00Z'));
+        $this->artisan('leave:accrue')->assertSuccessful();
+        $this->assertSame(2600, $balance($employee, 2027)->availableHundredths());
+        $this->assertSame(1500, $balance($employee)->availableHundredths());
+    }
+
     public function test_accrual_catches_up_and_carryover_posts_both_sides_once(): void
     {
         $this->travelTo(Date::parse('2027-02-01T12:00:00+00:00'));

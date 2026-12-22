@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 
 /**
- * @phpstan-type Progress array{locations: bool, holidays: bool, contractTypes: bool, leaveType: bool, balances: bool, positions: bool, team: bool, people: bool, assignments: bool, approvals: bool}
- * @phpstan-type Checklist array{progress: Progress, year: int}
+ * @phpstan-type Progress array{locations: bool, holidays: bool, contractTypes: bool, leaveType: bool, positions: bool, team: bool, people: bool, assignments: bool, approvals: bool}
+ * @phpstan-type Checklist array{progress: Progress}
  */
 class OrganizationSetup
 {
@@ -27,6 +27,9 @@ class OrganizationSetup
             ->whereIn('employee_profile_id', (clone $profiles)->where('is_active', true)->select('employee_profiles.id')->getQuery())
             ->whereIn('leave_type_id', (clone $pools)->select('leave_types.id')->getQuery())
             ->whereHas('openingChanges');
+        $configuredPools = (clone $pools)->where(fn (Builder $query) => $query
+            ->whereHas('policies.latestVersion', fn (Builder $version) => $version->where('annual_hundredths', '>', 0))
+            ->orWhereIn('leave_types.id', $openingBalances->select('leave_type_id')->getQuery()));
 
         return [
             'progress' => [
@@ -35,8 +38,7 @@ class OrganizationSetup
                     || ($holidayCalendar?->holidays()->exists() ?? false)
                     || ($holidayCalendar?->recurringHolidays()->exists() ?? false),
                 'contractTypes' => $organization->contractTypes()->exists(),
-                'leaveType' => $pools->exists(),
-                'balances' => $openingBalances->exists(),
+                'leaveType' => (clone $configuredPools)->exists(),
                 'positions' => $organization->positions()->exists(),
                 'team' => $organization->teams()->exists(),
                 'people' => $employees->exists() && (clone $profiles)->where('is_active', true)
@@ -47,8 +49,7 @@ class OrganizationSetup
                         ->where('employee_profiles.organization_id', $organization->id)
                         ->where('employee_profiles.is_active', true)->where('employee_profiles.role', EmployeeRole::Employee))
                     ->exists(),
-                'approvals' => (clone $pools)
-                    ->whereIn('leave_types.id', $openingBalances->select('leave_type_id')->getQuery())
+                'approvals' => (clone $configuredPools)
                     ->where(fn (Builder $query) => $query
                         ->whereHas('approver', fn (Builder $approver) => $approver
                             ->where('organization_id', $organization->id)->where('is_active', true))
@@ -56,7 +57,6 @@ class OrganizationSetup
                             ->where('enabled', true)->where('automatic', false)))
                     ->exists(),
             ],
-            'year' => $year,
         ];
     }
 

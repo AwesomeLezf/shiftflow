@@ -10,7 +10,6 @@ use App\Http\Controllers\Administration\LeavePolicyPreviewController;
 use App\Http\Controllers\Administration\LeaveRequestRulesController;
 use App\Http\Controllers\Administration\LeaveSettingsController;
 use App\Http\Controllers\Administration\LeaveTypeController;
-use App\Http\Controllers\Administration\OpeningBalanceController;
 use App\Http\Controllers\Administration\OrganizationSettingsController;
 use App\Http\Controllers\Administration\SetupGuideController;
 use App\Http\Controllers\Administration\TeamController;
@@ -103,10 +102,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('balances', [LeaveBalanceController::class, 'adminIndex'])->name('balances.index');
         Route::get('balances/{balance}', [LeaveBalanceController::class, 'adminShow'])->whereNumber('balance')->name('balances.show');
         Route::post('balances/{balance}/adjustments', [LeaveBalanceController::class, 'adjust'])->whereNumber('balance')->name('balances.adjust');
-
-        Route::get('opening-balances', [OpeningBalanceController::class, 'index'])->name('opening-balances.index');
-        Route::post('opening-balances', [OpeningBalanceController::class, 'store'])->name('opening-balances.store');
-        Route::get('opening-balances/{balance}', [OpeningBalanceController::class, 'show'])->whereNumber('balance')->name('opening-balances.show');
 
         Route::get('approval-workflows', [LeaveSettingsController::class, 'workflows'])->name('approval-workflows.index');
         Route::patch('approval-workflows/{leaveType}', [LeaveSettingsController::class, 'updateWorkflow'])->whereNumber('leaveType')->name('approval-workflows.update');

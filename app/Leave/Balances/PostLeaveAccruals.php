@@ -12,6 +12,7 @@ use App\Models\LeavePolicyVersion;
 use App\Models\LeaveType;
 use App\Models\Organization;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,32 +20,48 @@ class PostLeaveAccruals
 {
     public function __construct(private LeavePolicyCalculator $calculator) {}
 
-    public function run(Organization $organization, CarbonImmutable $through): int
+    public function run(Organization $organization, CarbonImmutable $through, ?int $poolId = null): int
     {
-        $pools = $organization->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own)->whereHas('policies')->pluck('id');
+        $pools = $organization->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own)->whereHas('policies')
+            ->when($poolId !== null, fn ($query) => $query->whereKey($poolId))->pluck('id');
+
+        return $this->post($organization, $through, $pools);
+    }
+
+    public function postDefaultsForEmployee(Organization $organization, EmployeeProfile $employee, CarbonImmutable $through): void
+    {
+        $pools = $organization->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own)->whereHas('defaultPolicy')->pluck('id');
+        $this->post($organization, $through, $pools, $employee->id);
+    }
+
+    /** @param Collection<int, int> $pools */
+    private function post(Organization $organization, CarbonImmutable $through, Collection $pools, ?int $employeeId = null): int
+    {
         if ($pools->isEmpty()) {
             return 0;
         }
 
         $posted = 0;
-        $organization->employeeProfiles()->where('is_active', true)->eachById(function (EmployeeProfile $employee) use ($organization, $pools, $through, &$posted): void {
-            foreach ($pools as $poolId) {
-                $posted += DB::transaction(function () use ($organization, $employee, $poolId, $through): int {
-                    $locked = Organization::query()->lockForUpdate()->findOrFail($organization->id);
-                    $profile = $locked->employeeProfiles()->with('teams')->find($employee->id);
-                    $pool = $locked->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own)->whereKey($poolId)->first();
-                    if ($profile?->is_active !== true || $pool === null) {
-                        return 0;
-                    }
+        $organization->employeeProfiles()->where('is_active', true)
+            ->when($employeeId !== null, fn ($query) => $query->whereKey($employeeId))
+            ->eachById(function (EmployeeProfile $employee) use ($organization, $pools, $through, &$posted): void {
+                foreach ($pools as $poolId) {
+                    $posted += DB::transaction(function () use ($organization, $employee, $poolId, $through): int {
+                        $locked = Organization::query()->lockForUpdate()->findOrFail($organization->id);
+                        $profile = $locked->employeeProfiles()->with('teams')->find($employee->id);
+                        $pool = $locked->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own)->whereKey($poolId)->first();
+                        if ($profile?->is_active !== true || $pool === null) {
+                            return 0;
+                        }
 
-                    $count = $through->year > 1900
-                        ? $this->postYear($profile, $pool, $through->startOfYear()->subDay(), false)
-                        : 0;
+                        $count = $through->year > 1900
+                            ? $this->postYear($profile, $pool, $through->startOfYear()->subDay(), false)
+                            : 0;
 
-                    return $count + $this->postYear($profile, $pool, $through, true);
-                });
-            }
-        });
+                        return $count + $this->postYear($profile, $pool, $through, true);
+                    });
+                }
+            });
 
         return $posted;
     }
@@ -63,6 +80,7 @@ class PostLeaveAccruals
         $accrued = (int) $accruals->sum('amount_hundredths');
         $latestAccrual = $accruals->max('effective_on');
         $annualPosted = $accruals->contains('event_key', $annualKey);
+        $hasOpeningBalance = $balance->exists && ($balance->amount_hundredths > 0 || $balance->openingChanges()->exists());
         $posted = 0;
 
         foreach ($checkpoints as $date) {
@@ -74,6 +92,9 @@ class PostLeaveAccruals
             }
 
             $version = $plan['version'];
+            if ($version->policy->is_default && $hasOpeningBalance) {
+                continue;
+            }
             if ($rollOver) {
                 $posted += $this->transfer($employee, $pool, $balance, $version, $date);
                 $rollOver = false;
@@ -95,6 +116,10 @@ class PostLeaveAccruals
             }
 
             if ($amount === 0) {
+                if ($version->policy->is_default) {
+                    $this->ensureBalance($balance);
+                }
+
                 continue;
             }
 

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property array<string, array{mode: string, value?: int}>|null $request_rules
@@ -39,6 +40,12 @@ class LeaveType extends Model
     public function policies(): HasMany
     {
         return $this->hasMany(LeavePolicy::class);
+    }
+
+    /** @return HasOne<LeavePolicy, $this> */
+    public function defaultPolicy(): HasOne
+    {
+        return $this->hasOne(LeavePolicy::class)->where('is_default', true);
     }
 
     /** @return HasMany<LeaveApprovalWorkflow, $this> */

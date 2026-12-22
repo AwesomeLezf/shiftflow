@@ -5,6 +5,7 @@ namespace App\Leave\Policies;
 use App\Enums\LeaveAccrualFrequency;
 use App\Enums\LeaveBalanceEntryKind;
 use App\Models\EmployeeProfile;
+use App\Models\LeavePolicy;
 use App\Models\LeavePolicyVersion;
 use App\Models\LeaveType;
 use App\Models\Team;
@@ -49,7 +50,7 @@ class LeavePolicyCalculator
         ];
         $result = [
             'policy_id' => $version->policy->id,
-            'policy_name' => $version->policy->name,
+            'policy_name' => $version->policy->is_default ? __('Default annual allowance') : $version->policy->name,
             'version_id' => $version->id,
             'effective_from' => $version->effective_from,
             'pool_name' => $pool->name,
@@ -87,7 +88,7 @@ class LeavePolicyCalculator
             ->sortBy('id')->map(fn (Team $team): int => $team->id)->all());
 
         $version = $this->applicableVersion($employee, $pool, $asOf, $teamIds, $tenure ?? 0);
-        if ($version->prorate_first_year && $hired === null) {
+        if ($version->prorate_first_year && $hired === null && ! $version->policy->is_default) {
             throw ValidationException::withMessages([
                 'employee_profile_id' => __('Set the employee hire date before previewing first-year proration.'),
             ]);
@@ -117,6 +118,7 @@ class LeavePolicyCalculator
             ->where(fn (Builder $query) => $query->whereNull('work_percentage')->orWhere('work_percentage', $employee->work_percentage))
             ->where(fn (Builder $query) => $query->whereNull('team_id')->orWhereIn('team_id', $teamIds))
             ->where('minimum_tenure_months', '<=', $tenure)
+            ->orderBy(LeavePolicy::query()->select('is_default')->whereColumn('leave_policies.id', 'leave_policy_versions.leave_policy_id'))
             ->orderByDesc('priority')->orderBy('leave_policy_id')->first();
 
         if ($version === null) {

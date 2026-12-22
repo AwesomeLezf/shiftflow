@@ -48,7 +48,7 @@ The local Docker Compose environment is available. See the [README](../README.md
 | ID | Work | Acceptance criteria |
 |---|---|---|
 | SF-04 | **Laravel.** Add locations, time zones, contract types, positions, profile management, and teams. Allow multiple team memberships and explicit manager assignments. **Vue.** Build settings, Employees, employee profiles, Teams, and Positions. | An administrator creates an account, sets a role and position, and adds the employee to a team. The list and profile both reflect those changes. |
-| SF-05 | **Laravel.** Add leave types in days or hours, including types with their own balance, a shared balance, or no limit. Add manual opening balances with history, a basic working calendar, and single-step approval. **Vue.** Build Leave types, balance setup, and the initial workflow editor. | An administrator can configure a sample leave type, balance, and approver from the UI. Demo data includes all three roles. |
+| SF-05 | **Laravel.** Add leave types in days or hours, including types with their own balance, a shared balance, or no limit. Add annual balances, a basic working calendar, and single-step approval. Default allowances now live on leave types, with individual adjustments in balance history. **Vue.** Build Leave types, balance setup, and the initial workflow editor. | An administrator can configure a sample leave type, balance, and approver from the UI. Demo data includes all three roles. |
 
 ### 3. Request submission and approval
 

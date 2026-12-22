@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AdminBulkDelete from '@/components/administration/AdminBulkDelete.vue';
 import AdminDeleteButton from '@/components/administration/AdminDeleteButton.vue';
@@ -10,7 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
+import { index as balances } from '@/routes/administration/balances';
 import {
     destroy,
     destroySelected,
@@ -22,6 +24,7 @@ import type { BalanceMode, LeaveType, LeaveUnit } from '@/types/leave';
 
 const props = defineProps<{ leaveTypes: LeaveType[] }>();
 const { t } = useLocale();
+const { formatAmount } = useLeaveFormat();
 const selected = ref<number[]>([]);
 const selectable = computed(() => props.leaveTypes.map((item) => item.id));
 const editing = ref<number | null>(null);
@@ -34,6 +37,7 @@ const form = useForm<{
     unit: LeaveUnit;
     balance_mode: BalanceMode;
     balance_source_id: number | null;
+    annual_amount: string;
     show_name_in_team_calendar: boolean;
 }>({
     name: '',
@@ -41,6 +45,7 @@ const form = useForm<{
     unit: 'days',
     balance_mode: 'own',
     balance_source_id: null,
+    annual_amount: '',
     show_name_in_team_calendar: false,
 });
 const sources = computed(() =>
@@ -65,6 +70,10 @@ function edit(type?: LeaveType) {
     form.unit = type?.unit ?? 'days';
     form.balance_mode = type?.balance_mode ?? 'own';
     form.balance_source_id = type?.balance_source_id ?? null;
+    form.annual_amount =
+        type?.annual_allowance_hundredths == null
+            ? ''
+            : String(type.annual_allowance_hundredths / 100);
     form.show_name_in_team_calendar = type?.show_name_in_team_calendar ?? false;
     form.clearErrors();
 }
@@ -143,6 +152,20 @@ function save() {
                                     class="text-sm text-muted-foreground"
                                     >{{ type.balance_source.name }}</span
                                 >
+                                <span
+                                    v-if="
+                                        type.annual_allowance_hundredths !==
+                                        null
+                                    "
+                                    class="text-sm text-muted-foreground"
+                                >
+                                    {{ t('Annual allowance') }} ·
+                                    {{
+                                        formatAmount(
+                                            type.annual_allowance_hundredths,
+                                        )
+                                    }}
+                                </span>
                             </div>
                         </div>
                         <div class="flex shrink-0 flex-wrap gap-2">
@@ -180,7 +203,7 @@ function save() {
                 </h2>
                 <AdminField
                     id="leave-name"
-                    :label="t('Name')"
+                    :label="t('Leave type name')"
                     :error="form.errors.name"
                     v-slot="{ errorId }"
                 >
@@ -250,7 +273,42 @@ function save() {
                     </AdminField>
                 </div>
                 <AdminField
-                    v-if="form.balance_mode === 'shared'"
+                    v-if="form.balance_mode === 'own'"
+                    id="leave-annual-amount"
+                    :label="t('Default annual allowance')"
+                    :error="form.errors.annual_amount"
+                    v-slot="{ errorId }"
+                >
+                    <Input
+                        id="leave-annual-amount"
+                        v-model="form.annual_amount"
+                        inputmode="decimal"
+                        maxlength="9"
+                        :required="
+                            editing === null ||
+                            selectedEntry?.annual_allowance_hundredths != null
+                        "
+                        :aria-describedby="errorId ?? 'leave-allowance-help'"
+                    />
+                    <p
+                        id="leave-allowance-help"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{
+                            t(
+                                'Each active employee receives this allowance. The first year is prorated from their hire date.',
+                            )
+                        }}
+                        <Link
+                            :href="balances()"
+                            class="text-primary underline underline-offset-4"
+                        >
+                            {{ t('Adjust an individual balance') }}
+                        </Link>
+                    </p>
+                </AdminField>
+                <AdminField
+                    v-else-if="form.balance_mode === 'shared'"
                     id="leave-source"
                     :label="t('Balance pool')"
                     :error="form.errors.balance_source_id"

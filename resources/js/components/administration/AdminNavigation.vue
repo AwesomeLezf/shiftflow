@@ -27,7 +27,6 @@ import { index as hrFields } from '@/routes/administration/hr-fields';
 import { index as policies } from '@/routes/administration/leave-policies';
 import { index as rules } from '@/routes/administration/leave-request-rules';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
-import { index as openingBalances } from '@/routes/administration/opening-balances';
 import { show as settings } from '@/routes/administration/settings';
 import { index as teams } from '@/routes/administration/teams';
 import { show as calendar } from '@/routes/administration/working-calendar';
@@ -92,11 +91,6 @@ const page = usePage();
             },
             { title: t('Request rules'), href: rules(), icon: ListChecks },
             { title: t('Balances'), href: balances(), icon: Wallet },
-            {
-                title: t('Opening balances'),
-                href: openingBalances(),
-                icon: Wallet,
-            },
         ]"
     />
     <NavMain

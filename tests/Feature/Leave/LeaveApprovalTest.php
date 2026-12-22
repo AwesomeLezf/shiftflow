@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -62,9 +63,9 @@ class LeaveApprovalTest extends TestCase
             'leave_type_id' => $type->id, 'starts_on' => '2026-12-28', 'ends_on' => '2026-12-29',
         ])->assertUnprocessable()->assertJsonValidationErrors('leave_type_id');
 
-        $this->actingAs($administrator->user)->postJson(route('administration.opening-balances.store'), [
-            'employee_profile_id' => $employee->id, 'leave_type_id' => $type->id, 'year' => 2026,
-            'amount' => '0.5', 'reason' => 'Lower opening balance',
+        $this->actingAs($administrator->user)->postJson(route('administration.balances.adjust', $pool2026), [
+            'direction' => 'decrease', 'amount' => '1.5', 'reason' => 'Test lower available balance',
+            'operation_id' => (string) Str::uuid(),
         ])->assertUnprocessable()->assertJsonValidationErrors('amount');
     }
 

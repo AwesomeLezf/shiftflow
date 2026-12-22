@@ -13,7 +13,6 @@ import {
     index as adminIndex,
     show as adminShow,
 } from '@/routes/administration/balances';
-import { index as openingBalances } from '@/routes/administration/opening-balances';
 import { index, show } from '@/routes/balances';
 import { unitLabels } from '@/types/leave';
 import type { BalanceSummary, LeaveEmployee, Paginated } from '@/types/leave';
@@ -47,14 +46,6 @@ function filter() {
 
 <template>
     <BalanceSection :title="t('Balances')" :is-admin="isAdmin">
-        <template v-if="isAdmin" #actions>
-            <Button as-child variant="outline">
-                <Link :href="openingBalances({ query: { year } })">{{
-                    t('Opening balances')
-                }}</Link>
-            </Button>
-        </template>
-
         <form class="flex flex-wrap items-end gap-3" @submit.prevent="filter">
             <AdminField
                 v-if="isAdmin"

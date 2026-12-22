@@ -7,7 +7,6 @@ use App\Models\EmployeeProfile;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Date;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -27,7 +26,7 @@ class SetupGuideTest extends TestCase
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->component('administration/SetupGuide', false)
             ->where('progress.locations', false)->where('progress.people', false)
-            ->where('progress.leaveType', false)->where('progress.balances', false));
+            ->where('progress.leaveType', false)->missing('progress.balances'));
 
         $organization->locations()->create(['name' => 'Warsaw', 'timezone' => 'Europe/Warsaw']);
         $organization->holidayCalendars()->create(['name' => 'Office holidays'])->holidays()->create([
@@ -38,16 +37,13 @@ class SetupGuideTest extends TestCase
         $organization->leaveTypes()->create(['name' => 'Unpaid leave', 'unit' => 'days', 'balance_mode' => 'unlimited']);
         $this->get($url)->assertInertia(fn (Assert $page) => $page->where('progress.leaveType', false));
         $pool = $organization->leaveTypes()->create(['name' => 'Annual leave', 'unit' => 'days', 'balance_mode' => 'own']);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('progress.leaveType', false));
 
-        $this->post(route('administration.opening-balances.store'), [
-            'employee_profile_id' => $admin->id,
-            'leave_type_id' => $pool->id,
-            'year' => Date::now('UTC')->year,
-            'amount' => '20',
-            'reason' => 'Initial allowance',
-        ])->assertRedirect();
+        $this->patch(route('administration.leave-types.update', $pool), [
+            'name' => $pool->name, 'unit' => 'days', 'balance_mode' => 'own', 'annual_amount' => '20',
+        ])->assertSessionHasNoErrors()->assertRedirect();
         $this->get($url)->assertInertia(fn (Assert $page) => $page
-            ->where('progress.balances', true)->where('progress.people', false));
+            ->where('progress.leaveType', true)->where('progress.people', false));
 
         $employee = $this->profile($organization, EmployeeRole::Employee);
         $manager = $this->profile($organization, EmployeeRole::TeamManager);

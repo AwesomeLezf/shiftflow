@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Administration;
 
 use App\Concerns\ProfileValidationRules;
 use App\Enums\EmployeeRole;
+use App\Leave\Balances\PostLeaveAccruals;
 use App\Models\EmployeeProfile;
 use App\Models\EmployeeSavedView;
 use App\Models\Organization;
 use App\Models\User;
 use App\People\DeleteEmployees;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -23,6 +26,8 @@ use Inertia\Response;
 class EmployeeController
 {
     use ProfileValidationRules;
+
+    public function __construct(private PostLeaveAccruals $accruals) {}
 
     public function index(Request $request): Response
     {
@@ -181,6 +186,11 @@ class EmployeeController
 
             if ($role !== EmployeeRole::TeamManager || ! $active) {
                 $profile->teams()->newPivotQuery()->update(['is_manager' => false]);
+            }
+
+            if ($active && ($profile->wasRecentlyCreated || $profile->wasChanged(['hired_on', 'is_active']))) {
+                $today = Date::today($organization->timezone)->toDateString();
+                $this->accruals->postDefaultsForEmployee($organization, $profile, CarbonImmutable::parse($today, 'UTC'));
             }
 
             return $profile;

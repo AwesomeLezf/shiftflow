@@ -7,6 +7,8 @@ use App\Models\EmployeeProfile;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -14,7 +16,7 @@ class LeaveSetupTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_administrator_can_configure_leave_types_opening_balance_and_one_approver(): void
+    public function test_administrator_can_configure_leave_types_a_default_allowance_and_one_approver(): void
     {
         $organization = $this->organization('studio');
         $admin = $this->employee($organization, EmployeeRole::Administrator);
@@ -22,7 +24,8 @@ class LeaveSetupTest extends TestCase
         $employee = $this->employee($organization, EmployeeRole::Employee);
         $this->actingAs($admin->user)->withoutVite();
 
-        $this->post(route('administration.leave-types.store'), $this->type('Annual leave'))
+        $this->travelTo(Date::parse('2026-10-12T12:00:00Z'));
+        $this->post(route('administration.leave-types.store'), [...$this->type('Annual leave'), 'annual_amount' => '20,25'])
             ->assertRedirect(route('administration.leave-types.index'));
         $pool = $organization->leaveTypes()->sole();
 
@@ -44,28 +47,33 @@ class LeaveSetupTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('administration/ApprovalWorkflows', false)
                 ->has('employees', 3)->where('leaveTypes.0.approver_profile_id', $manager->id));
 
-        $key = ['employee_profile_id' => $employee->id, 'leave_type_id' => $pool->id, 'year' => 2026];
-        $this->post(route('administration.opening-balances.store'), [
-            ...$key, 'amount' => '20,25', 'reason' => 'Initial allowance',
-        ])->assertRedirect(route('administration.opening-balances.index', ['year' => 2026]));
-        $record = $pool->balances()->sole();
-        $this->assertSame(2025, $record->amount_hundredths);
+        $record = $pool->balances()->where('employee_profile_id', $employee->id)->withAvailability()->sole();
+        $this->assertSame(2025, $record->availableHundredths());
+        $this->get(route('administration.balances.show', $record))
+            ->assertInertia(fn (Assert $page) => $page->component('leave/BalanceHistory', false)
+                ->where('balance.available_hundredths', 2025)
+                ->where('history.data.0.kind', 'accrual'));
+    }
 
-        $correction = [...$key, 'amount' => '19.5', 'reason' => 'Corrected allowance'];
-        $this->post(route('administration.opening-balances.store'), $correction)->assertSessionHasNoErrors();
-        $this->post(route('administration.opening-balances.store'), $correction)->assertSessionHasNoErrors();
-        $this->assertSame(1, $pool->balances()->count());
-        $this->assertSame(2, $record->openingChanges()->count());
-        $this->assertSame($admin->user_id, $record->openingChanges()->oldest('id')->firstOrFail()->actor_user_id);
+    public function test_existing_opening_amounts_remain_in_the_balance_history(): void
+    {
+        $organization = $this->organization('studio');
+        $admin = $this->employee($organization, EmployeeRole::Administrator);
+        $employee = $this->employee($organization, EmployeeRole::Employee);
+        $pool = $organization->leaveTypes()->create($this->type('Annual leave'));
+        $record = $pool->balances()->create([
+            'employee_profile_id' => $employee->id, 'year' => 2026, 'amount_hundredths' => 1950,
+        ]);
+        $record->openingChanges()->create([
+            'actor_user_id' => $admin->user_id, 'amount_hundredths' => 1950, 'reason' => 'Imported allowance',
+        ]);
 
-        $this->get(route('administration.opening-balances.show', $record))
-            ->assertInertia(fn (Assert $page) => $page->component('administration/OpeningBalanceHistory', false)
-                ->where('balance.amount_hundredths', 1950)
-                ->where('history.data.0.previous_hundredths', 2025)
-                ->where('history.data.0.reason', 'Corrected allowance')
-                ->where('history.data.1.previous_hundredths', null));
-        $this->get(route('administration.opening-balances.index', ['year' => 2027]))
-            ->assertInertia(fn (Assert $page) => $page->has('balances.data', 0));
+        $this->actingAs($admin->user)->withoutVite()->get(route('administration.balances.show', $record))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('balance.opening_hundredths', 1950)->where('balance.available_hundredths', 1950)
+                ->where('history.data.0.kind', 'opening')->where('history.data.0.reason', 'Imported allowance'));
+        $this->get('/administration/opening-balances')->assertNotFound();
+        $this->post('/administration/opening-balances')->assertNotFound();
     }
 
     public function test_mismatched_pool_invalid_amount_and_changes_to_a_used_pool_are_rejected(): void
@@ -89,15 +97,11 @@ class LeaveSetupTest extends TestCase
             ...$this->type('Other leave', 'days', 'shared'), 'balance_source_id' => $shared->id,
         ])->assertUnprocessable()->assertJsonValidationErrors('balance_source_id');
 
-        $balance = ['employee_profile_id' => $admin->id, 'year' => 2026, 'reason' => 'Test balance'];
-        $this->postJson(route('administration.opening-balances.store'), [
-            ...$balance, 'leave_type_id' => $shared->id, 'amount' => '10',
-        ])->assertUnprocessable()->assertJsonValidationErrors('leave_type_id');
-        $this->postJson(route('administration.opening-balances.store'), [
-            ...$balance, 'leave_type_id' => $pool->id, 'amount' => '0.001',
-        ])->assertUnprocessable()->assertJsonValidationErrors('amount');
-        $this->post(route('administration.opening-balances.store'), [
-            ...$balance, 'leave_type_id' => $pool->id, 'amount' => '0',
+        $this->patchJson(route('administration.leave-types.update', $pool), [
+            ...$this->type('Annual leave'), 'annual_amount' => '0.001',
+        ])->assertUnprocessable()->assertJsonValidationErrors('annual_amount');
+        $this->patch(route('administration.leave-types.update', $pool), [
+            ...$this->type('Annual leave'), 'annual_amount' => '0',
         ])->assertSessionHasNoErrors();
         $this->assertSame(0, $pool->balances()->sole()->amount_hundredths);
 
@@ -123,12 +127,11 @@ class LeaveSetupTest extends TestCase
         $this->actingAs($employee->user)->get(route('administration.leave-types.index'))->assertForbidden();
         $this->patchJson(route('administration.approval-workflows.update', $pool), ['approver_profile_id' => $employee->id])->assertForbidden();
 
-        $this->actingAs($admin->user)->get(route('administration.opening-balances.show', $externalBalance))->assertNotFound();
+        $this->actingAs($admin->user)->get(route('administration.balances.show', $externalBalance))->assertNotFound();
         $this->patchJson(route('administration.approval-workflows.update', $externalPool), ['approver_profile_id' => $admin->id])->assertNotFound();
-        $this->postJson(route('administration.opening-balances.store'), [
-            'employee_profile_id' => $externalEmployee->id, 'leave_type_id' => $externalPool->id,
-            'year' => 2026, 'amount' => '2', 'reason' => 'Test balance',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['employee_profile_id', 'leave_type_id']);
+        $this->postJson(route('administration.balances.adjust', $externalBalance), [
+            'direction' => 'increase', 'amount' => '2', 'reason' => 'Test balance', 'operation_id' => (string) Str::uuid(),
+        ])->assertNotFound();
         foreach ([$externalEmployee, $inactive] as $invalidApprover) {
             $this->patchJson(route('administration.approval-workflows.update', $pool), ['approver_profile_id' => $invalidApprover->id])
                 ->assertUnprocessable()->assertJsonValidationErrors('approver_profile_id');

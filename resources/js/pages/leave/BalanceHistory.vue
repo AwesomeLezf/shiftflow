@@ -79,8 +79,15 @@ function save() {
                     {{ t(unitLabels[balance.unit]) }}
                 </p>
             </div>
-            <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
-                <div>
+            <dl
+                class="grid grid-cols-2 gap-3 text-sm"
+                :class="
+                    balance.opening_hundredths
+                        ? 'sm:grid-cols-5'
+                        : 'sm:grid-cols-4'
+                "
+            >
+                <div v-if="balance.opening_hundredths">
                     <dt class="text-muted-foreground">
                         {{ t('Opening balance') }}
                     </dt>
