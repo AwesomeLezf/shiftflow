@@ -7,6 +7,7 @@ import AdminSelect from '@/components/administration/AdminSelect.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import DatePicker from '@/components/DatePicker.vue';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
 import { show as hrProfile } from '@/routes/hr-profile';
@@ -251,16 +252,16 @@ function save() {
                     </AdminField>
                     <AdminField
                         id="employee-birthday"
-                        :label="t('Birthday (MM-DD)')"
+                        :label="t('Birthday')"
                         :error="form.errors.birthday_month_day"
                         v-slot="{ errorId }"
                     >
-                        <Input
+                        <DatePicker
                             id="employee-birthday"
                             v-model="form.birthday_month_day"
-                            placeholder="04-17"
-                            maxlength="5"
-                            :aria-describedby="errorId"
+                            :error-id="errorId"
+                            month-day
+                            clearable
                         />
                     </AdminField>
                     <AdminField
@@ -269,11 +270,11 @@ function save() {
                         :error="form.errors.hired_on"
                         v-slot="{ errorId }"
                     >
-                        <Input
+                        <DatePicker
                             id="hired-on"
                             v-model="form.hired_on"
-                            type="date"
-                            :aria-describedby="errorId"
+                            clearable
+                            :error-id="errorId"
                         />
                     </AdminField>
                     <AdminField

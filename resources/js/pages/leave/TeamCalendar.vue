@@ -13,7 +13,7 @@ import { computed, ref, watch } from 'vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import DatePicker from '@/components/DatePicker.vue';
 import { useLocale } from '@/composables/useLocale';
 import { events as calendarEvents } from '@/routes/team-calendar';
 import type { NamedEntry } from '@/types/administration';
@@ -291,10 +291,9 @@ watch([range, team, employee, locale, retry], async ([dates], _, onCleanup) => {
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <h2 class="font-semibold">{{ t('Daily availability') }}</h2>
                 <AdminField id="availability-date" :label="t('Date')">
-                    <Input
+                    <DatePicker
                         id="availability-date"
                         v-model="selectedDay"
-                        type="date"
                         :min="range?.start"
                         :max="lastDay"
                         :disabled="!data"

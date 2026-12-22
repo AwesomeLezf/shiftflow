@@ -4,6 +4,7 @@ import { computed, watch } from 'vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
 import { Button } from '@/components/ui/button';
+import DatePicker from '@/components/DatePicker.vue';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
 import { history, update } from '@/routes/hr-profile/fields';
@@ -60,6 +61,7 @@ function save() {
                 :id="'hr-value-' + field.id"
                 :label="field.name"
                 :error="form.errors.value"
+                v-slot="{ errorId }"
             >
                 <textarea
                     v-if="field.kind === 'long_text'"
@@ -99,11 +101,17 @@ function save() {
                         {{ option }}
                     </option>
                 </select>
+                <DatePicker
+                    v-else-if="field.kind === 'date'"
+                    :id="'hr-value-' + field.id"
+                    v-model="scalar"
+                    :error-id="errorId"
+                    clearable
+                />
                 <Input
                     v-else
                     :id="'hr-value-' + field.id"
                     v-model="scalar"
-                    :type="field.kind === 'date' ? 'date' : 'text'"
                     maxlength="255"
                 />
             </AdminField>

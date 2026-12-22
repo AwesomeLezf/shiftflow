@@ -6,6 +6,7 @@ import AdminSelect from '@/components/administration/AdminSelect.vue';
 import InputError from '@/components/InputError.vue';
 import RequestSummary from '@/components/leave/RequestSummary.vue';
 import { Button } from '@/components/ui/button';
+import DatePicker from '@/components/DatePicker.vue';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
 import { dashboard } from '@/routes';
@@ -56,6 +57,13 @@ watch(
         if (type.value?.unit !== 'hours') {
             form.minutes_per_day = '';
         }
+    },
+);
+
+watch(
+    () => form.starts_on,
+    (start) => {
+        if (form.ends_on && form.ends_on < start) form.ends_on = '';
     },
 );
 
@@ -191,13 +199,11 @@ function submit() {
                         :error="form.errors.starts_on"
                         v-slot="{ errorId }"
                     >
-                        <Input
+                        <DatePicker
                             id="request-start"
                             v-model="form.starts_on"
-                            type="date"
                             min="1900-01-01"
-                            required
-                            :aria-describedby="errorId"
+                            :error-id="errorId"
                         />
                     </AdminField>
                     <AdminField
@@ -206,13 +212,11 @@ function submit() {
                         :error="form.errors.ends_on"
                         v-slot="{ errorId }"
                     >
-                        <Input
+                        <DatePicker
                             id="request-end"
                             v-model="form.ends_on"
-                            type="date"
                             :min="form.starts_on || '1900-01-01'"
-                            required
-                            :aria-describedby="errorId"
+                            :error-id="errorId"
                         />
                     </AdminField>
                 </div>

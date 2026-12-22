@@ -4,8 +4,8 @@ import { computed, ref } from 'vue';
 import AdminField from '@/components/administration/AdminField.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
-import MonthDayPicker from '@/components/administration/MonthDayPicker.vue';
 import { Button } from '@/components/ui/button';
+import DatePicker from '@/components/DatePicker.vue';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
 import {
@@ -84,6 +84,11 @@ const recurringDate = computed({
         dayForm.clearErrors('month', 'day');
     },
 });
+const canSaveDay = computed(() =>
+    Boolean(
+        dayForm.frequency === 'annual' ? recurringDate.value : dayForm.date,
+    ),
+);
 
 function displayDate(date: string) {
     return formatter.value.format(new Date(date + 'T00:00:00Z'));
@@ -107,11 +112,17 @@ function importDays() {
 }
 
 function addDay() {
-    if (props.calendarId === null) return;
-    dayForm.post(storeDay(props.calendarId).url, {
-        preserveScroll: true,
-        onSuccess: () => dayForm.reset('name', 'date', 'day', 'month'),
-    });
+    if (props.calendarId === null || !canSaveDay.value) return;
+    dayForm
+        .transform(({ name, frequency, date, day, month }) =>
+            frequency === 'annual'
+                ? { name, frequency, day, month }
+                : { name, frequency, date },
+        )
+        .post(storeDay(props.calendarId).url, {
+            preserveScroll: true,
+            onSuccess: () => dayForm.reset('name', 'date', 'day', 'month'),
+        });
 }
 
 function removeDay(holiday: number, recurring: boolean) {
@@ -353,9 +364,10 @@ function removeDay(holiday: number, recurring: boolean) {
                         :error="dayForm.errors.day ?? dayForm.errors.month"
                         v-slot="{ errorId }"
                     >
-                        <MonthDayPicker
+                        <DatePicker
                             id="holiday-recurring-date"
                             v-model="recurringDate"
+                            month-day
                             :error-id="errorId"
                         />
                     </AdminField>
@@ -366,22 +378,17 @@ function removeDay(holiday: number, recurring: boolean) {
                         :error="dayForm.errors.date"
                         v-slot="{ errorId }"
                     >
-                        <Input
+                        <DatePicker
                             id="holiday-date"
                             v-model="dayForm.date"
-                            type="date"
-                            required
-                            :aria-describedby="errorId"
+                            :error-id="errorId"
                         />
                     </AdminField>
                 </div>
                 <Button
                     class="w-fit"
                     type="submit"
-                    :disabled="
-                        dayForm.processing ||
-                        (dayForm.frequency === 'annual' && !recurringDate)
-                    "
+                    :disabled="dayForm.processing || !canSaveDay"
                     >{{ t('Save day off') }}</Button
                 >
             </form>

@@ -7,7 +7,7 @@ import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import DatePicker from '@/components/DatePicker.vue';
 import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
 import { index } from '@/routes/administration/leave-policies';
@@ -68,6 +68,7 @@ watch(inputKey, () => {
 });
 
 async function preview() {
+    if (!form.as_of) return;
     const key = inputKey();
     const data = form.data();
     draft.value = null;
@@ -178,20 +179,20 @@ function save() {
                         :error="form.errors.as_of"
                         v-slot="{ errorId }"
                     >
-                        <Input
+                        <DatePicker
                             id="preview-date"
                             v-model="form.as_of"
-                            type="date"
                             min="1900-01-01"
-                            required
-                            :aria-describedby="errorId"
+                            :error-id="errorId"
                         />
                     </AdminField>
                 </div>
                 <Button
                     type="submit"
                     class="w-fit"
-                    :disabled="request.processing || form.processing"
+                    :disabled="
+                        request.processing || form.processing || !form.as_of
+                    "
                     >{{
                         t(request.processing ? 'Calculating…' : 'Calculate')
                     }}</Button

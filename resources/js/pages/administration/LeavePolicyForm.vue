@@ -5,6 +5,7 @@ import AdminPagination from '@/components/administration/AdminPagination.vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import AdminSelect from '@/components/administration/AdminSelect.vue';
 import { Button } from '@/components/ui/button';
+import DatePicker from '@/components/DatePicker.vue';
 import { Input } from '@/components/ui/input';
 import { useLeaveFormat } from '@/composables/useLeaveFormat';
 import { useLocale } from '@/composables/useLocale';
@@ -49,6 +50,7 @@ const form = useForm({
 });
 
 function save() {
+    if (!form.effective_from) return;
     const target = props.policy ? storeVersion(props.policy.id) : store();
     form.post(target.url, { preserveState: 'errors' });
 }
@@ -139,13 +141,11 @@ function nameFor(options: NamedEntry[], id: number | null) {
                         :error="form.errors.effective_from"
                         v-slot="{ errorId }"
                     >
-                        <Input
+                        <DatePicker
                             id="policy-effective"
                             v-model="form.effective_from"
-                            type="date"
                             min="1900-01-01"
-                            required
-                            :aria-describedby="errorId"
+                            :error-id="errorId"
                         />
                     </AdminField>
                     <AdminField
@@ -367,7 +367,7 @@ function nameFor(options: NamedEntry[], id: number | null) {
                 <Button
                     type="submit"
                     class="w-fit"
-                    :disabled="form.processing"
+                    :disabled="form.processing || !form.effective_from"
                     >{{ t('Save version') }}</Button
                 >
             </section>
