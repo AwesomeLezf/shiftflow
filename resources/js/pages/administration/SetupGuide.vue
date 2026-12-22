@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { ArrowRight, Check } from '@lucide/vue';
 import { computed } from 'vue';
 import AdminSection from '@/components/administration/AdminSection.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
+import { finishSetupGuide } from '@/routes/administration';
 import { index as approvals } from '@/routes/administration/approval-workflows';
 import { index as catalog } from '@/routes/administration/catalog';
 import { create as employeeCreate } from '@/routes/administration/employees';
@@ -29,9 +30,15 @@ type Step =
 
 const props = defineProps<{
     progress: Record<Step, boolean>;
+    canFinish: boolean;
     localMail: boolean;
 }>();
 const { t } = useLocale();
+const finishForm = useForm({});
+
+function finish() {
+    finishForm.post(finishSetupGuide().url);
+}
 
 const steps = computed(() => [
     {
@@ -142,6 +149,16 @@ const doneCount = computed(
             t('Return here after each step to see what to set up next.')
         "
     >
+        <template #actions>
+            <Button
+                v-if="canFinish"
+                type="button"
+                :disabled="finishForm.processing"
+                @click="finish"
+            >
+                {{ t('Finish setup') }}
+            </Button>
+        </template>
         <section class="grid gap-3" aria-labelledby="setup-checklist">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="setup-checklist" class="text-lg font-semibold">

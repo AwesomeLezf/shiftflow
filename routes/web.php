@@ -69,6 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('administration')->name('administration.')->can('view-administration')->group(function () {
         Route::get('/', [WorkspaceController::class, 'administration'])->name('workspace');
         Route::get('setup-guide', SetupGuideController::class)->name('setup-guide');
+        Route::post('setup-guide/finish', [SetupGuideController::class, 'finish'])->name('finish-setup-guide');
 
         Route::post('employee-views', [EmployeeSavedViewController::class, 'store'])->name('employee-views.store');
         Route::delete('employees', [EmployeeController::class, 'destroySelected'])->name('employees.destroy-selected');

@@ -79,6 +79,10 @@ class Organization extends Model
 
     protected function casts(): array
     {
-        return ['working_days' => 'array', 'minutes_per_workday' => 'integer'];
+        return [
+            'working_days' => 'array',
+            'minutes_per_workday' => 'integer',
+            'setup_guide_finished_at' => 'datetime',
+        ];
     }
 }

@@ -19,14 +19,17 @@ class SetupGuideTest extends TestCase
         $organization = Organization::query()->create(['name' => 'Studio', 'slug' => 'studio', 'timezone' => 'UTC']);
         $admin = $this->profile($organization, EmployeeRole::Administrator);
         $url = route('administration.setup-guide');
+        $finish = route('administration.finish-setup-guide');
         $this->actingAs($admin->user)->withoutVite();
 
         $this->get(route('administration.employees.index'))
             ->assertInertia(fn (Assert $page) => $page->where('auth.showSetupGuide', true));
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->component('administration/SetupGuide', false)
+            ->where('canFinish', false)
             ->where('progress.locations', false)->where('progress.people', false)
             ->where('progress.leaveType', false)->missing('progress.balances'));
+        $this->post($finish)->assertForbidden();
 
         $organization->locations()->create(['name' => 'Warsaw', 'timezone' => 'Europe/Warsaw']);
         $organization->holidayCalendars()->create(['name' => 'Office holidays'])->holidays()->create([
@@ -52,12 +55,35 @@ class SetupGuideTest extends TestCase
             ->where('progress.assignments', false)->where('progress.approvals', false));
 
         $pool->update(['approver_profile_id' => $manager->id]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('canFinish', true)->where('progress.approvals', true));
+        $this->post($finish)->assertRedirect(route('administration.employees.index'));
         $this->get($url)->assertRedirect(route('administration.employees.index'));
         $this->get(route('administration.employees.index'))
             ->assertInertia(fn (Assert $page) => $page->where('auth.showSetupGuide', false));
 
         $this->actingAs($manager->user)->get($url)->assertForbidden();
         $this->actingAs($employee->user)->get($url)->assertForbidden();
+        $this->post($finish)->assertForbidden();
+    }
+
+    public function test_an_administrator_can_dismiss_the_guide_once_an_employee_is_active(): void
+    {
+        $organization = Organization::query()->create(['name' => 'Studio', 'slug' => 'studio', 'timezone' => 'UTC']);
+        $admin = $this->profile($organization, EmployeeRole::Administrator);
+        $employee = $this->profile($organization, EmployeeRole::Employee);
+        $finish = route('administration.finish-setup-guide');
+
+        $this->actingAs($admin->user)->withoutVite()->get(route('administration.setup-guide'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canFinish', true)->where('progress.people', false)->where('progress.approvals', false));
+        $this->post($finish)->assertRedirect(route('administration.employees.index'));
+        $this->assertNotNull($organization->refresh()->setup_guide_finished_at);
+
+        $employee->update(['is_active' => false]);
+        $this->post($finish)->assertRedirect(route('administration.employees.index'));
+        $this->get(route('administration.employees.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('auth.showSetupGuide', false));
     }
 
     public function test_guide_reports_profile_setup_before_any_employees_are_added(): void

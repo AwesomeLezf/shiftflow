@@ -60,17 +60,14 @@ class OrganizationSetup
         ];
     }
 
-    /** @param Checklist $checklist */
-    public function complete(array $checklist): bool
+    public function canFinish(Organization $organization): bool
     {
-        $required = $checklist['progress'];
-        unset($required['team'], $required['assignments']);
-
-        return ! in_array(false, $required, true);
+        return $organization->employeeProfiles()
+            ->where('is_active', true)->where('role', EmployeeRole::Employee)->exists();
     }
 
     public function needsGuide(Organization $organization): bool
     {
-        return ! $this->complete($this->checklist($organization));
+        return $organization->setup_guide_finished_at === null;
     }
 }

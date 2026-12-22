@@ -66,8 +66,7 @@ class HandleInertiaRequests extends Middleware
                 'canViewApprovals' => fn () => $user?->can('view-approvals') ?? false,
                 'showSetupGuide' => fn () => $request->routeIs('administration.*')
                     && $user?->can('view-administration')
-                    && ($request->routeIs('administration.setup-guide')
-                        || app(OrganizationSetup::class)->needsGuide($user->employeeProfile->organization)),
+                    && app(OrganizationSetup::class)->needsGuide($user->employeeProfile->organization),
             ],
             'unreadNotifications' => fn () => $user?->employeeProfile?->is_active === true
                 ? $user->unreadNotifications()->where('type', LeaveRequestNotification::DATABASE_TYPE)->count()
