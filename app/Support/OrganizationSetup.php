@@ -4,30 +4,40 @@ namespace App\Support;
 
 use App\Enums\EmployeeRole;
 use App\Enums\LeaveBalanceMode;
-use App\Enums\LeaveRequestStatus;
 use App\Models\LeaveBalance;
-use App\Models\LeaveRequest;
 use App\Models\Organization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 
 /**
- * @phpstan-type Progress array{team: bool, people: bool, assignments: bool, holidays: bool, leaveType: bool, approvals: bool, balances: bool, trial: bool}
- * @phpstan-type Checklist array{progress: Progress, balanceRequired: bool, year: int}
+ * @phpstan-type Progress array{locations: bool, holidays: bool, contractTypes: bool, leaveType: bool, balances: bool, positions: bool, team: bool, people: bool, assignments: bool, approvals: bool}
+ * @phpstan-type Checklist array{progress: Progress, year: int}
  */
 class OrganizationSetup
 {
     /** @return Checklist */
-    public function checklist(Organization $organization, ?bool $trial = null): array
+    public function checklist(Organization $organization): array
     {
         $profiles = $organization->employeeProfiles();
         $employees = (clone $profiles)->where('is_active', true)->where('role', EmployeeRole::Employee);
-        $types = $organization->leaveTypes();
+        $pools = $organization->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own);
         $holidayCalendar = $organization->holidayCalendar;
         $year = Date::now($organization->timezone)->year;
+        $openingBalances = LeaveBalance::query()->where('year', '>=', $year)
+            ->whereIn('employee_profile_id', (clone $profiles)->where('is_active', true)->select('employee_profiles.id')->getQuery())
+            ->whereIn('leave_type_id', (clone $pools)->select('leave_types.id')->getQuery())
+            ->whereHas('openingChanges');
 
         return [
             'progress' => [
+                'locations' => $organization->locations()->exists(),
+                'holidays' => ($holidayCalendar->polish_holidays_imported ?? false)
+                    || ($holidayCalendar?->holidays()->exists() ?? false)
+                    || ($holidayCalendar?->recurringHolidays()->exists() ?? false),
+                'contractTypes' => $organization->contractTypes()->exists(),
+                'leaveType' => $pools->exists(),
+                'balances' => $openingBalances->exists(),
+                'positions' => $organization->positions()->exists(),
                 'team' => $organization->teams()->exists(),
                 'people' => $employees->exists() && (clone $profiles)->where('is_active', true)
                     ->where('role', EmployeeRole::TeamManager)->exists(),
@@ -37,21 +47,15 @@ class OrganizationSetup
                         ->where('employee_profiles.organization_id', $organization->id)
                         ->where('employee_profiles.is_active', true)->where('employee_profiles.role', EmployeeRole::Employee))
                     ->exists(),
-                'holidays' => ($holidayCalendar->polish_holidays_imported ?? false)
-                    || ($holidayCalendar?->holidays()->exists() ?? false)
-                    || ($holidayCalendar?->recurringHolidays()->exists() ?? false),
-                'leaveType' => $types->exists(),
-                'approvals' => (clone $types)->where(fn (Builder $query) => $query
-                    ->whereHas('approver', fn (Builder $approver) => $approver
-                        ->where('organization_id', $organization->id)->where('is_active', true))
-                    ->orWhereHas('approvalWorkflows.latestVersion', fn (Builder $version) => $version->where('enabled', true)))
+                'approvals' => (clone $pools)
+                    ->whereIn('leave_types.id', $openingBalances->select('leave_type_id')->getQuery())
+                    ->where(fn (Builder $query) => $query
+                        ->whereHas('approver', fn (Builder $approver) => $approver
+                            ->where('organization_id', $organization->id)->where('is_active', true))
+                        ->orWhereHas('approvalWorkflows.latestVersion', fn (Builder $version) => $version
+                            ->where('enabled', true)->where('automatic', false)))
                     ->exists(),
-                'balances' => LeaveBalance::query()->where('year', '>=', $year)
-                    ->whereIn('employee_profile_id', (clone $employees)->select('employee_profiles.id')->getQuery())
-                    ->whereIn('leave_type_id', (clone $types)->select('leave_types.id')->getQuery())->exists(),
-                'trial' => $trial ?? $this->hasTrial($organization),
             ],
-            'balanceRequired' => (clone $types)->where('balance_mode', LeaveBalanceMode::Own)->exists(),
             'year' => $year,
         ];
     }
@@ -60,23 +64,13 @@ class OrganizationSetup
     public function complete(array $checklist): bool
     {
         $required = $checklist['progress'];
-        unset($required['holidays']);
-        if (! $checklist['balanceRequired']) {
-            unset($required['balances']);
-        }
+        unset($required['team'], $required['assignments']);
 
         return ! in_array(false, $required, true);
     }
 
     public function needsGuide(Organization $organization): bool
     {
-        return ! $this->hasTrial($organization) || ! $this->complete($this->checklist($organization, trial: true));
-    }
-
-    private function hasTrial(Organization $organization): bool
-    {
-        return LeaveRequest::query()->inOrganization($organization->id)
-            ->whereHas('employee', fn (Builder $employee) => $employee->where('is_active', true)->where('role', EmployeeRole::Employee))
-            ->whereIn('status', [LeaveRequestStatus::Approved, LeaveRequestStatus::Rejected])->exists();
+        return ! $this->complete($this->checklist($organization));
     }
 }

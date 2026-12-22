@@ -7,52 +7,90 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
 import { index as approvals } from '@/routes/administration/approval-workflows';
-import { index as balances } from '@/routes/administration/balances';
 import { index as catalog } from '@/routes/administration/catalog';
-import {
-    create as employeeCreate,
-    index as employees,
-} from '@/routes/administration/employees';
+import { create as employeeCreate } from '@/routes/administration/employees';
 import { index as holidayCalendars } from '@/routes/administration/holiday-calendars';
-import { index as hrFields } from '@/routes/administration/hr-fields';
-import { index as leavePolicies } from '@/routes/administration/leave-policies';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
 import { index as openingBalances } from '@/routes/administration/opening-balances';
-import { index as requestRules } from '@/routes/administration/leave-request-rules';
-import { show as settings } from '@/routes/administration/settings';
 import {
     create as teamCreate,
     index as teams,
 } from '@/routes/administration/teams';
-import { show as workingCalendar } from '@/routes/administration/working-calendar';
 
 type Step =
     | 'team'
+    | 'positions'
+    | 'locations'
+    | 'contractTypes'
     | 'people'
     | 'assignments'
     | 'holidays'
     | 'leaveType'
     | 'approvals'
-    | 'balances'
-    | 'trial';
+    | 'balances';
 
 const props = defineProps<{
     progress: Record<Step, boolean>;
-    balanceRequired: boolean;
     year: number;
     localMail: boolean;
 }>();
 const { t } = useLocale();
 
-const basics = [
-    { label: 'Organization settings', href: settings() },
-    { label: 'Working calendar', href: workingCalendar() },
-    { label: 'Positions', href: catalog('positions') },
-    { label: 'Locations', href: catalog('locations') },
-    { label: 'Contract types', href: catalog('contract-types') },
-];
-
 const steps = computed(() => [
+    {
+        key: 'locations',
+        title: 'Create a location',
+        instructions:
+            'Add a location and set its time zone so it is available in employee profiles.',
+        action: 'Locations',
+        href: catalog('locations'),
+        done: props.progress.locations,
+    },
+    {
+        key: 'holidays',
+        title: 'Set up public holidays',
+        instructions:
+            'Create the company holiday calendar. Enable recurring Polish public holidays, import an XML file, or add days off manually.',
+        action: 'Company holiday calendar',
+        href: holidayCalendars(),
+        done: props.progress.holidays,
+    },
+    {
+        key: 'contractTypes',
+        title: 'Create contract types',
+        instructions:
+            'Add the contract types used by your team so they are available when you create the employee profiles.',
+        action: 'Contract types',
+        href: catalog('contract-types'),
+        done: props.progress.contractTypes,
+    },
+    {
+        key: 'leaveType',
+        title: 'Create a leave type',
+        instructions:
+            'Enter a name such as Annual leave. Select Days and Own balance for annual leave, then save.',
+        action: 'Leave types',
+        href: leaveTypes(),
+        done: props.progress.leaveType,
+    },
+    {
+        key: 'balances',
+        title: 'Give the employee an opening balance',
+        instructions:
+            'Select the leave type with its own balance, enter 20 days and give a reason. If you have not created any employees yet, select your own administrator profile. Set opening balances for other employees after their accounts are created.',
+        action: 'Opening balances',
+        href: openingBalances({ query: { year: props.year } }),
+        done: props.progress.balances,
+    },
+    {
+        key: 'positions',
+        title: 'Create positions',
+        instructions:
+            'Add the positions you will choose in employee profiles, for example Specialist and Team Lead.',
+        action: 'Positions',
+        href: catalog('positions'),
+        done: props.progress.positions,
+    },
     {
         key: 'team',
         title: 'Create a team',
@@ -61,12 +99,13 @@ const steps = computed(() => [
         action: 'Add team',
         href: teamCreate(),
         done: props.progress.team,
+        optional: true,
     },
     {
         key: 'people',
         title: 'Add an employee and a team manager',
         instructions:
-            'Enter a name and a work email for the first person, select Employee and the team, then create the account. Return to Employees and add a second person with the Team manager role. Use a different email and keep both accounts active.',
+            'Choose the position, location and contract type you prepared. Create one Employee and one Team manager with different email addresses. Keep both accounts active, and assign them to a team if you created one.',
         action: 'Add employee',
         href: employeeCreate(),
         done: props.progress.people,
@@ -79,25 +118,7 @@ const steps = computed(() => [
         action: 'Open teams',
         href: teams(),
         done: props.progress.assignments,
-    },
-    {
-        key: 'holidays',
-        title: 'Set up public holidays',
-        instructions:
-            'Create a holiday calendar, choose a year, preview and confirm the Polish holiday import, or add dates manually. Assign the calendar to the employee or their location.',
-        action: 'Holiday calendars',
-        href: holidayCalendars(),
-        done: props.progress.holidays,
         optional: true,
-    },
-    {
-        key: 'leaveType',
-        title: 'Create a leave type',
-        instructions:
-            'Enter a name such as Annual leave. Select Days and Own balance for annual leave, then save.',
-        action: 'Leave types',
-        href: leaveTypes(),
-        done: props.progress.leaveType,
     },
     {
         key: 'approvals',
@@ -108,55 +129,22 @@ const steps = computed(() => [
         href: approvals(),
         done: props.progress.approvals,
     },
-    {
-        key: 'balances',
-        title: 'Give the employee an opening balance',
-        instructions:
-            'Choose the employee, select the leave type with its own balance, and enter 20 days and a reason such as Initial allowance. Use the same year as the first request.',
-        action: 'Opening balances',
-        href: openingBalances({ query: { year: props.year } }),
-        done: props.progress.balances,
-        optional: props.progress.leaveType && !props.balanceRequired,
-    },
-    {
-        key: 'trial',
-        title: 'Submit and review a first request',
-        instructions:
-            'Sign in as the employee. Under Request time off, pick a future working day, preview the deduction, and submit. Sign in as the manager, open Approvals, and make a decision. Check the result in My requests as the employee.',
-        action: 'Open employees',
-        href: employees(),
-        done: props.progress.trial,
-    },
 ]);
 
 const required = computed(() => steps.value.filter((step) => !step.optional));
-const next = computed(() => required.value.find((step) => !step.done)?.key);
-const doneCount = computed(
-    () => required.value.filter((step) => step.done).length,
+const nextIndex = computed(() =>
+    steps.value.findIndex((step) => !step.optional && !step.done),
 );
-
-const extensions = [
-    {
-        label: 'Leave policies',
-        description: 'Set how leave is earned and carried forward.',
-        href: leavePolicies(),
-    },
-    {
-        label: 'Request rules',
-        description: 'Add warnings or limits for requests.',
-        href: requestRules(),
-    },
-    {
-        label: 'HR fields',
-        description: 'Add profile fields and set who can view or edit them.',
-        href: hrFields(),
-    },
-    {
-        label: 'Balances',
-        description: 'Review balance history and make manual adjustments.',
-        href: balances(),
-    },
-];
+const next = computed(() => steps.value[nextIndex.value]?.key);
+const visibleSteps = computed(() =>
+    nextIndex.value < 0
+        ? steps.value
+        : steps.value.slice(0, nextIndex.value + 1),
+);
+const doneCount = computed(
+    () =>
+        visibleSteps.value.filter((step) => !step.optional && step.done).length,
+);
 </script>
 
 <template>
@@ -166,32 +154,6 @@ const extensions = [
             t('Return here after each step to see what to set up next.')
         "
     >
-        <details class="rounded-xl border bg-card p-4 sm:p-5">
-            <summary
-                class="cursor-pointer rounded-sm font-semibold focus-visible:outline-ring"
-            >
-                {{ t('Before you start') }}
-            </summary>
-            <p class="mt-2 text-sm text-muted-foreground">
-                {{
-                    t(
-                        'Check the organization name, time zone and working week. If you want to assign positions, locations or contract types, create them before adding employees.',
-                    )
-                }}
-            </p>
-            <div class="mt-3 flex flex-wrap gap-2">
-                <Button
-                    v-for="item in basics"
-                    :key="item.label"
-                    variant="outline"
-                    size="sm"
-                    as-child
-                >
-                    <Link :href="item.href">{{ t(item.label) }}</Link>
-                </Button>
-            </div>
-        </details>
-
         <section class="grid gap-3" aria-labelledby="setup-checklist">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="setup-checklist" class="text-lg font-semibold">
@@ -208,8 +170,9 @@ const extensions = [
 
             <ol class="grid gap-2.5">
                 <li
-                    v-for="(step, index) in steps"
+                    v-for="(step, index) in visibleSteps"
                     :key="step.key"
+                    :aria-current="step.key === next ? 'step' : undefined"
                     class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border bg-card p-4 sm:gap-4 sm:p-5"
                     :class="
                         step.key === next
@@ -240,14 +203,14 @@ const extensions = [
                                 <Badge v-if="step.done" variant="secondary">{{
                                     t('Done')
                                 }}</Badge>
-                                <Badge
-                                    v-else-if="step.optional"
-                                    variant="outline"
-                                    >{{ t('Optional') }}</Badge
-                                >
                                 <Badge v-else-if="step.key === next">{{
                                     t('Next step')
                                 }}</Badge>
+                                <Badge
+                                    v-if="step.optional && !step.done"
+                                    variant="outline"
+                                    >{{ t('Optional') }}</Badge
+                                >
                             </div>
                             <p
                                 class="text-sm leading-relaxed text-muted-foreground"
@@ -286,20 +249,6 @@ const extensions = [
                                     >
                                 </p>
                             </details>
-                            <p
-                                v-if="
-                                    step.key === 'balances' &&
-                                    step.optional &&
-                                    !step.done
-                                "
-                                class="text-sm text-muted-foreground"
-                            >
-                                {{
-                                    t(
-                                        'You can skip this step when all leave types have no limit.',
-                                    )
-                                }}
-                            </p>
                         </div>
                         <Button
                             :variant="step.key === next ? 'default' : 'outline'"
@@ -318,29 +267,5 @@ const extensions = [
                 </li>
             </ol>
         </section>
-
-        <details class="rounded-xl border bg-card p-4 sm:p-5">
-            <summary
-                class="cursor-pointer rounded-sm font-semibold focus-visible:outline-ring"
-            >
-                {{ t('Configure additional features') }}
-            </summary>
-            <ul class="mt-3 grid gap-2 text-sm">
-                <li
-                    v-for="item in extensions"
-                    :key="item.label"
-                    class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5"
-                >
-                    <Link
-                        :href="item.href"
-                        class="font-medium text-primary underline-offset-4 hover:underline"
-                        >{{ t(item.label) }}</Link
-                    >
-                    <span class="text-muted-foreground">{{
-                        t(item.description)
-                    }}</span>
-                </li>
-            </ul>
-        </details>
     </AdminSection>
 </template>

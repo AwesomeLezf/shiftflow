@@ -3,7 +3,6 @@
 namespace Tests\Feature\Administration;
 
 use App\Enums\EmployeeRole;
-use App\Enums\LeaveRequestStatus;
 use App\Models\EmployeeProfile;
 use App\Models\Organization;
 use App\Models\User;
@@ -16,7 +15,7 @@ class SetupGuideTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_new_organization_has_an_empty_guide_and_progress_follows_its_configuration(): void
+    public function test_required_setup_can_be_completed_without_creating_a_team_or_a_request(): void
     {
         $organization = Organization::query()->create(['name' => 'Studio', 'slug' => 'studio', 'timezone' => 'UTC']);
         $admin = $this->profile($organization, EmployeeRole::Administrator);
@@ -27,44 +26,64 @@ class SetupGuideTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('auth.showSetupGuide', true));
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->component('administration/SetupGuide', false)
-            ->where('progress.team', false)->where('progress.people', false)
-            ->where('progress.assignments', false)->where('progress.leaveType', false)
-            ->where('progress.trial', false)->where('balanceRequired', false));
+            ->where('progress.locations', false)->where('progress.people', false)
+            ->where('progress.leaveType', false)->where('progress.balances', false));
 
-        $team = $organization->teams()->create(['name' => 'Product']);
+        $organization->locations()->create(['name' => 'Warsaw', 'timezone' => 'Europe/Warsaw']);
+        $organization->holidayCalendars()->create(['name' => 'Office holidays'])->holidays()->create([
+            'date' => '2027-01-01', 'name' => 'New Year', 'source' => 'manual',
+        ]);
+        $organization->contractTypes()->create(['name' => 'Employment']);
+        $organization->positions()->create(['name' => 'Specialist']);
+        $organization->leaveTypes()->create(['name' => 'Unpaid leave', 'unit' => 'days', 'balance_mode' => 'unlimited']);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('progress.leaveType', false));
+        $pool = $organization->leaveTypes()->create(['name' => 'Annual leave', 'unit' => 'days', 'balance_mode' => 'own']);
+
+        $this->post(route('administration.opening-balances.store'), [
+            'employee_profile_id' => $admin->id,
+            'leave_type_id' => $pool->id,
+            'year' => Date::now('UTC')->year,
+            'amount' => '20',
+            'reason' => 'Initial allowance',
+        ])->assertRedirect();
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('progress.balances', true)->where('progress.people', false));
+
         $employee = $this->profile($organization, EmployeeRole::Employee);
         $manager = $this->profile($organization, EmployeeRole::TeamManager);
-        $team->members()->attach([$employee->id, $manager->id]);
         $this->get($url)->assertInertia(fn (Assert $page) => $page
-            ->where('progress.team', true)->where('progress.people', true)->where('progress.assignments', false));
+            ->where('progress.people', true)->where('progress.team', false)
+            ->where('progress.assignments', false)->where('progress.approvals', false));
 
-        $team->members()->updateExistingPivot($manager->id, ['is_manager' => true]);
-        $type = $organization->leaveTypes()->create([
-            'name' => 'Annual leave', 'unit' => 'days', 'balance_mode' => 'own', 'approver_profile_id' => $manager->id,
-        ]);
-        $type->balances()->create([
-            'employee_profile_id' => $employee->id, 'year' => Date::now('UTC')->year, 'amount_hundredths' => 2000,
-        ]);
-        $this->get($url)->assertInertia(fn (Assert $page) => $page
-            ->where('progress.assignments', true)->where('progress.leaveType', true)
-            ->where('progress.approvals', true)->where('progress.balances', true)
-            ->where('progress.trial', false)->where('balanceRequired', true));
-
-        $day = Date::now('UTC')->addWeek()->toDateString();
-        $trial = $employee->leaveRequests()->create([
-            'leave_type_id' => $type->id, 'starts_on' => $day, 'ends_on' => $day,
-            'timezone' => 'UTC', 'unit' => 'days', 'working_days' => 1,
-            'amount_hundredths' => 100, 'status' => LeaveRequestStatus::Pending,
-        ]);
-        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('progress.trial', false));
-
-        $trial->update(['status' => LeaveRequestStatus::Approved]);
+        $pool->update(['approver_profile_id' => $manager->id]);
         $this->get($url)->assertRedirect(route('administration.employees.index'));
         $this->get(route('administration.employees.index'))
             ->assertInertia(fn (Assert $page) => $page->where('auth.showSetupGuide', false));
 
         $this->actingAs($manager->user)->get($url)->assertForbidden();
         $this->actingAs($employee->user)->get($url)->assertForbidden();
+    }
+
+    public function test_guide_reports_profile_setup_before_any_employees_are_added(): void
+    {
+        $organization = Organization::query()->create(['name' => 'Studio', 'slug' => 'studio', 'timezone' => 'UTC']);
+        $admin = $this->profile($organization, EmployeeRole::Administrator);
+        $holidayCalendar = $organization->holidayCalendars()->create(['name' => 'Office holidays']);
+        $url = route('administration.setup-guide');
+        $this->actingAs($admin->user)->withoutVite()->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('progress.positions', false)->where('progress.holidays', false)
+            ->where('progress.locations', false)->where('progress.contractTypes', false));
+
+        $organization->positions()->create(['name' => 'Specialist']);
+        $holidayCalendar->holidays()->create(['date' => '2027-01-01', 'name' => 'New Year', 'source' => 'manual']);
+        $organization->locations()->create([
+            'name' => 'Warsaw', 'timezone' => 'Europe/Warsaw',
+        ]);
+        $organization->contractTypes()->create(['name' => 'Employment']);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('progress.positions', true)->where('progress.holidays', true)
+            ->where('progress.locations', true)->where('progress.contractTypes', true)
+            ->where('progress.people', false));
     }
 
     private function profile(Organization $organization, EmployeeRole $role): EmployeeProfile

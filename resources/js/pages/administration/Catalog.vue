@@ -38,6 +38,11 @@ const addLabels = {
     locations: 'Add location',
     'contract-types': 'Add contract type',
 };
+const nameLabels = {
+    positions: 'Position name',
+    locations: 'Location name',
+    'contract-types': 'Contract type name',
+};
 const { t } = useLocale();
 const showTimezone = computed(() => props.catalog === 'locations');
 const selected = ref<number[]>([]);
@@ -171,7 +176,7 @@ function save() {
                 </h2>
                 <AdminField
                     id="entry-name"
-                    :label="t('Name')"
+                    :label="t(nameLabels[catalog])"
                     :error="form.errors.name"
                     v-slot="{ errorId }"
                 >
