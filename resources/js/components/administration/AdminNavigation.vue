@@ -16,6 +16,7 @@ import {
     Workflow,
 } from '@lucide/vue';
 import NavMain from '@/components/NavMain.vue';
+import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { useLocale } from '@/composables/useLocale';
 import { setupGuide, workspace } from '@/routes/administration';
 import { index as workflows } from '@/routes/administration/approval-workflows';
@@ -33,11 +34,12 @@ import { show as calendar } from '@/routes/administration/working-calendar';
 
 const { t } = useLocale();
 const page = usePage();
+const { isCurrentUrl } = useCurrentUrl();
 </script>
 
 <template>
     <NavMain
-        :label="t('Organization')"
+        label="Overview and operations"
         :match-children="true"
         :items="[
             ...(page.props.auth.showSetupGuide
@@ -49,7 +51,20 @@ const page = usePage();
                       },
                   ]
                 : []),
+            {
+                title: t('People overview'),
+                href: workspace(),
+                icon: Gauge,
+                isActive: isCurrentUrl(workspace()),
+            },
             { title: t('Employees'), href: employees(), icon: Users },
+            { title: t('Balances'), href: balances(), icon: Wallet },
+        ]"
+    />
+    <NavMain
+        :label="t('Organization')"
+        :match-children="true"
+        :items="[
             { title: t('Teams'), href: teams(), icon: Network },
             {
                 title: t('Positions'),
@@ -74,29 +89,22 @@ const page = usePage();
                 href: policies(),
                 icon: SlidersHorizontal,
             },
+            { title: t('Request rules'), href: rules(), icon: ListChecks },
             {
                 title: t('Approval workflows'),
                 href: workflows(),
                 icon: Workflow,
             },
             {
-                title: t('Company holiday calendar'),
-                href: holidays(),
-                icon: CalendarPlus,
-            },
-            {
                 title: t('Working calendar'),
                 href: calendar(),
                 icon: CalendarRange,
             },
-            { title: t('Request rules'), href: rules(), icon: ListChecks },
-            { title: t('Balances'), href: balances(), icon: Wallet },
-        ]"
-    />
-    <NavMain
-        :label="t('Overview')"
-        :items="[
-            { title: t('People overview'), href: workspace(), icon: Gauge },
+            {
+                title: t('Company holiday calendar'),
+                href: holidays(),
+                icon: CalendarPlus,
+            },
         ]"
     />
 </template>
