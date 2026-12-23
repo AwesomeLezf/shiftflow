@@ -45,6 +45,10 @@ class OrganizationStructureTest extends TestCase
         $design = $organization->teams()->sole();
         $people = $organization->teams()->create(['name' => 'People']);
 
+        $this->get(route('administration.teams.create'))
+            ->assertInertia(fn (Assert $page) => $page->component('administration/Teams', false)
+                ->where('team', null)->has('teams', 2)->has('employees', 1));
+
         $this->post(route('administration.employees.store'), [
             'name' => 'Taylor Reed',
             'email' => 'TAYLOR@example.com',
@@ -127,14 +131,20 @@ class OrganizationStructureTest extends TestCase
             'name' => 'Design', 'member_ids' => [], 'manager_ids' => [$employee->employeeProfile->id],
         ])->assertUnprocessable()->assertJsonValidationErrors('manager_ids.0');
 
+        $editTeam = route('administration.teams.show', $design);
         $this->patch(route('administration.teams.update', $design), [
-            'name' => 'Design', 'member_ids' => [], 'manager_ids' => [$profile->id],
-        ])->assertSessionHasNoErrors();
+            'name' => 'Design', 'member_ids' => [$employee->employeeProfile->id], 'manager_ids' => [$profile->id],
+        ])->assertSessionHasNoErrors()->assertRedirect($editTeam);
+        $this->get($editTeam)->assertInertia(fn (Assert $page) => $page
+            ->component('administration/Teams', false)
+            ->where('team.id', $design->id)->has('team.members', 2)
+            ->where('teams.0.members_count', 2)->where('teams.0.managers_count', 1));
         $people->members()->attach($profile);
         $this->assertSame(2, $profile->teams()->count());
 
         $this->get(route('administration.teams.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('teams.0.members_count', 1)->where('teams.0.managers_count', 1));
+            ->assertInertia(fn (Assert $page) => $page->component('administration/Teams', false)
+                ->where('team', null)->where('teams.0.members_count', 2)->where('teams.0.managers_count', 1));
 
         $this->actingAs($manager)->get(route('team.workspace'))
             ->assertInertia(fn (Assert $page) => $page->has('managedTeams', 1)->where('managedTeams.0.name', 'Design'));

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Administration;
 
 use App\Enums\EmployeeRole;
 use App\Http\Requests\DeleteSelectedRecords;
+use App\Models\EmployeeProfile;
 use App\Models\LeaveApprovalWorkflow;
 use App\Models\LeavePolicyVersion;
 use App\Models\Organization;
 use App\Models\Team;
 use App\Support\OrganizationAdminWrite;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,25 +23,19 @@ class TeamController
 {
     public function index(Request $request): Response
     {
-        $organization = $request->user()->employeeProfile->organization;
-
-        return Inertia::render('administration/Teams', [
-            'teams' => $organization->teams()
-                ->withCount(['members', 'members as managers_count' => fn ($query) => $query->where('employee_profile_team.is_manager', true)])
-                ->orderBy('name')->get(),
-        ]);
+        return $this->teamList($request->user()->employeeProfile->organization);
     }
 
     public function create(Request $request): Response
     {
-        return $this->form($request->user()->employeeProfile->organization);
+        return $this->index($request);
     }
 
     public function show(Request $request, int $team): Response
     {
         $organization = $request->user()->employeeProfile->organization;
 
-        return $this->form($organization, $organization->teams()->findOrFail($team));
+        return $this->teamList($organization, $organization->teams()->findOrFail($team));
     }
 
     public function store(Request $request): RedirectResponse
@@ -87,15 +83,24 @@ class TeamController
         });
     }
 
-    private function form(Organization $organization, ?Team $team = null): Response
+    private function teamList(Organization $organization, ?Team $team = null): Response
     {
-        return Inertia::render('administration/Team', [
+        return Inertia::render('administration/Teams', [
+            'teams' => $organization->teams()
+                ->withCount(['members', 'members as managers_count' => fn ($query) => $query->where('employee_profile_team.is_manager', true)])
+                ->orderBy('name')->get(),
             'team' => $team?->load('members:id'),
-            'employees' => $organization->employeeProfiles()
-                ->with('user:id,name,email')
-                ->orderBy('id')
-                ->get(['id', 'user_id', 'role', 'is_active']),
+            'employees' => $this->employees($organization),
         ]);
+    }
+
+    /** @return Collection<int, EmployeeProfile> */
+    private function employees(Organization $organization): Collection
+    {
+        return $organization->employeeProfiles()
+            ->with('user:id,name,email')
+            ->orderBy('id')
+            ->get(['id', 'user_id', 'role', 'is_active']);
     }
 
     private function save(Request $request, ?int $teamId = null): RedirectResponse

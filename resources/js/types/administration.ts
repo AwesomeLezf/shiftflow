@@ -25,3 +25,9 @@ export type Employee = {
     position: NamedEntry | null;
     teams: (NamedEntry & { pivot: { is_manager: boolean | number } })[];
 };
+
+export type TeamWithMembers = NamedEntry & {
+    members: { id: number; pivot: { is_manager: boolean | number } }[];
+};
+
+export type TeamFormEmployee = Pick<Employee, 'id' | 'user' | 'role' | 'is_active'>;
