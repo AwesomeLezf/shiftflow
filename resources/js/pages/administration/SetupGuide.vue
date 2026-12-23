@@ -49,7 +49,7 @@ const steps = computed(() => [
             'Confirm your organization name and default time zone, then save. Set up contract types below the form. Add a location if someone works outside the organization’s time zone.',
         action: 'Organization settings',
         href: settings(),
-        done: props.progress.organizationSettings,
+        done: props.progress.organizationSettings && props.progress.contractTypes,
     },
     {
         key: 'holidays',
@@ -59,15 +59,6 @@ const steps = computed(() => [
         action: 'Company holiday calendar',
         href: holidayCalendars(),
         done: props.progress.holidays,
-    },
-    {
-        key: 'contractTypes',
-        title: 'Create contract types',
-        instructions:
-            'Add the contract types used by your team so they are available when you create the employee profiles.',
-        action: 'Contract types',
-        href: catalog('contract-types'),
-        done: props.progress.contractTypes,
     },
     {
         key: 'leaveType',
@@ -133,14 +124,17 @@ const nextIndex = computed(() =>
     steps.value.findIndex((step) => !step.optional && !step.done),
 );
 const next = computed(() => steps.value[nextIndex.value]?.key);
-const visibleSteps = computed(() =>
-    nextIndex.value < 0
-        ? steps.value
-        : steps.value.slice(0, nextIndex.value + 1),
+const checklist = computed(() =>
+    steps.value.map((step, index) => ({
+        ...step,
+        locked: nextIndex.value >= 0 && index > nextIndex.value,
+    })),
 );
 const doneCount = computed(
     () =>
-        visibleSteps.value.filter((step) => !step.optional && step.done).length,
+        checklist.value.filter(
+            (step) => !step.optional && !step.locked && step.done,
+        ).length,
 );
 </script>
 
@@ -177,24 +171,26 @@ const doneCount = computed(
 
             <ol class="grid gap-2.5">
                 <li
-                    v-for="(step, index) in visibleSteps"
+                    v-for="(step, index) in checklist"
                     :key="step.key"
                     :aria-current="step.key === next ? 'step' : undefined"
-                    class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border bg-card p-4 sm:gap-4 sm:p-5"
-                    :class="
-                        step.key === next
-                            ? 'border-primary/40 ring-1 ring-primary/15'
-                            : ''
-                    "
+                    class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border p-4 sm:gap-4 sm:p-5"
+                    :class="{
+                        'border-primary/40 ring-1 ring-primary/15': step.key === next,
+                        'bg-muted/40 text-muted-foreground': step.locked,
+                        'bg-card': !step.locked,
+                    }"
                 >
                     <span
                         class="flex size-8 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground"
                         :class="
-                            step.done ? 'bg-accent text-accent-foreground' : ''
+                            step.done && !step.locked
+                                ? 'bg-accent text-accent-foreground'
+                                : ''
                         "
                         aria-hidden="true"
                     >
-                        <Check v-if="step.done" class="size-4" />
+                        <Check v-if="step.done && !step.locked" class="size-4" />
                         <template v-else>{{ index + 1 }}</template>
                     </span>
                     <div
@@ -207,14 +203,20 @@ const doneCount = computed(
                                 <h3 class="font-semibold">
                                     {{ t(step.title) }}
                                 </h3>
-                                <Badge v-if="step.done" variant="secondary">{{
-                                    t('Done')
+                                <Badge v-if="step.locked" variant="outline">{{
+                                    t('Locked')
                                 }}</Badge>
+                                <Badge v-else-if="step.done" variant="secondary">
+                                    {{ t('Done') }}
+                                </Badge>
                                 <Badge v-else-if="step.key === next">{{
                                     t('Next step')
                                 }}</Badge>
                                 <Badge
-                                    v-if="step.optional && !step.done"
+                                    v-if="
+                                        step.optional &&
+                                        (step.locked || !step.done)
+                                    "
                                     variant="outline"
                                     >{{ t('Optional') }}</Badge
                                 >
@@ -225,7 +227,7 @@ const doneCount = computed(
                                 {{ t(step.instructions) }}
                             </p>
                             <details
-                                v-if="step.key === 'people'"
+                                v-if="step.key === 'people' && !step.locked"
                                 class="mt-1 text-sm"
                             >
                                 <summary
@@ -258,6 +260,16 @@ const doneCount = computed(
                             </details>
                         </div>
                         <Button
+                            v-if="step.locked"
+                            type="button"
+                            variant="outline"
+                            class="w-fit max-w-full"
+                            disabled
+                        >
+                            {{ t(step.action) }}
+                        </Button>
+                        <Button
+                            v-else
                             :variant="step.key === next ? 'default' : 'outline'"
                             class="w-fit max-w-full"
                             as-child
