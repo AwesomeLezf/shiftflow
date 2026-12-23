@@ -14,6 +14,7 @@ use DateTimeZone;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -34,11 +35,15 @@ class OrganizationSettingsController
 
     public function update(Request $request): RedirectResponse
     {
-        $organization = $request->user()->employeeProfile->organization;
-        $organization->update($request->validate([
+        $settings = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'timezone' => ['required', 'timezone'],
-        ]));
+        ]);
+        OrganizationAdminWrite::run($request->user(), function (Organization $organization) use ($settings): void {
+            $organization->fill($settings)->forceFill([
+                'setup_settings_confirmed_at' => $organization->setup_settings_confirmed_at ?? Date::now(),
+            ])->save();
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization settings saved.')]);
 

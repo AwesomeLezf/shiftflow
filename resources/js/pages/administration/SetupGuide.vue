@@ -12,6 +12,7 @@ import { index as catalog } from '@/routes/administration/catalog';
 import { create as employeeCreate } from '@/routes/administration/employees';
 import { index as holidayCalendars } from '@/routes/administration/holiday-calendars';
 import { index as leaveTypes } from '@/routes/administration/leave-types';
+import { show as settings } from '@/routes/administration/settings';
 import {
     create as teamCreate,
     index as teams,
@@ -20,7 +21,7 @@ import {
 type Step =
     | 'team'
     | 'positions'
-    | 'locations'
+    | 'organizationSettings'
     | 'contractTypes'
     | 'people'
     | 'assignments'
@@ -42,14 +43,13 @@ function finish() {
 
 const steps = computed(() => [
     {
-        key: 'locations',
-        title: 'Create a location',
+        key: 'organizationSettings',
+        title: 'Organization settings',
         instructions:
-            'Add locations when branches use different time zones, leave policies, or approval workflows. Employees without a location use the organization time zone.',
-        action: 'Locations',
-        href: catalog('locations'),
-        done: props.progress.locations,
-        optional: true,
+            'Confirm your organization name and default time zone, then save. Set up contract types below the form. Add a location if someone works outside the organization’s time zone.',
+        action: 'Organization settings',
+        href: settings(),
+        done: props.progress.organizationSettings,
     },
     {
         key: 'holidays',

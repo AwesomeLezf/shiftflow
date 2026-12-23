@@ -130,7 +130,7 @@ function storeView() {
                 <p class="text-sm text-muted-foreground">
                     {{
                         t(
-                            'Start with a location, then configure leave and add employees.',
+                            'Start with organization settings, then configure leave and add employees.',
                         )
                     }}
                 </p>

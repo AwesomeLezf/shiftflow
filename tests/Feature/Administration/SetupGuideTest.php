@@ -27,9 +27,18 @@ class SetupGuideTest extends TestCase
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->component('administration/SetupGuide', false)
             ->where('canFinish', false)
-            ->where('progress.locations', false)->where('progress.people', false)
+            ->where('progress.organizationSettings', false)->where('progress.people', false)
             ->where('progress.leaveType', false)->missing('progress.balances'));
         $this->post($finish)->assertForbidden();
+
+        $settingsUrl = route('administration.settings.update');
+        $this->patchJson($settingsUrl, ['name' => 'Studio', 'timezone' => 'invalid'])
+            ->assertUnprocessable()->assertJsonValidationErrors('timezone');
+        $this->assertNull($organization->refresh()->setup_settings_confirmed_at);
+        $this->patch($settingsUrl, ['name' => 'Studio', 'timezone' => 'UTC'])
+            ->assertRedirect(route('administration.settings.show'));
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('progress.organizationSettings', true)->where('progress.holidays', false));
 
         $this->get(route('administration.employees.create'))
             ->assertInertia(fn (Assert $page) => $page->has('locations', 0));
@@ -57,7 +66,7 @@ class SetupGuideTest extends TestCase
 
         $pool->update(['approver_profile_id' => $manager->id]);
         $this->get($url)->assertInertia(fn (Assert $page) => $page
-            ->where('canFinish', true)->where('progress.approvals', true)->where('progress.locations', false));
+            ->where('canFinish', true)->where('progress.approvals', true));
         $this->post($finish)->assertRedirect(route('administration.employees.index'));
         $this->get($url)->assertRedirect(route('administration.employees.index'));
         $this->get(route('administration.employees.index'))
@@ -95,7 +104,7 @@ class SetupGuideTest extends TestCase
         $url = route('administration.setup-guide');
         $this->actingAs($admin->user)->withoutVite()->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('progress.positions', false)->where('progress.holidays', false)
-            ->where('progress.locations', false)->where('progress.contractTypes', false));
+            ->where('progress.organizationSettings', false)->where('progress.contractTypes', false));
 
         $organization->positions()->create(['name' => 'Specialist']);
         $holidayCalendar->holidays()->create(['date' => '2027-01-01', 'name' => 'New Year', 'source' => 'manual']);
@@ -105,7 +114,7 @@ class SetupGuideTest extends TestCase
         $organization->contractTypes()->create(['name' => 'Employment']);
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('progress.positions', true)->where('progress.holidays', true)
-            ->where('progress.locations', true)->where('progress.contractTypes', true)
+            ->where('progress.organizationSettings', false)->where('progress.contractTypes', true)
             ->where('progress.people', false));
     }
 

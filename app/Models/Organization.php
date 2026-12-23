@@ -83,6 +83,7 @@ class Organization extends Model
             'working_days' => 'array',
             'minutes_per_workday' => 'integer',
             'setup_guide_finished_at' => 'datetime',
+            'setup_settings_confirmed_at' => 'datetime',
         ];
     }
 }

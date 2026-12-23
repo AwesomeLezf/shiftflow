@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 
 /**
- * @phpstan-type Progress array{locations: bool, holidays: bool, contractTypes: bool, leaveType: bool, positions: bool, team: bool, people: bool, assignments: bool, approvals: bool}
+ * @phpstan-type Progress array{organizationSettings: bool, holidays: bool, contractTypes: bool, leaveType: bool, positions: bool, team: bool, people: bool, assignments: bool, approvals: bool}
  * @phpstan-type Checklist array{progress: Progress}
  */
 class OrganizationSetup
@@ -33,7 +33,7 @@ class OrganizationSetup
 
         return [
             'progress' => [
-                'locations' => $organization->locations()->exists(),
+                'organizationSettings' => $organization->setup_settings_confirmed_at !== null,
                 'holidays' => ($holidayCalendar->polish_holidays_imported ?? false)
                     || ($holidayCalendar?->holidays()->exists() ?? false)
                     || ($holidayCalendar?->recurringHolidays()->exists() ?? false),
