@@ -20,6 +20,38 @@ class LeaveRequestRulesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_position_staffing_is_rechecked_when_a_request_is_submitted(): void
+    {
+        [$org, $admin, $employee, $type] = $this->setupOrganization();
+        $catalog = route('administration.catalog.store', ['catalog' => 'positions']);
+        $this->actingAs($admin->user)->postJson($catalog, ['name' => 'Support', 'minimum_staffing' => -1])
+            ->assertUnprocessable()->assertJsonValidationErrors('minimum_staffing');
+        $this->post($catalog, ['name' => 'Support', 'minimum_staffing' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        $position = $org->positions()->sole();
+        $coworker = $this->profile($org);
+        $futureHire = $this->profile($org);
+        $futureHire->update(['position_id' => $position->id, 'hired_on' => '2026-12-29']);
+        $employee->update(['position_id' => $position->id]);
+        $coworker->update(['position_id' => $position->id]);
+
+        $org->holidayCalendars()->create(['name' => 'Office'])->holidays()->create([
+            'date' => '2026-12-24', 'name' => 'Office closure', 'source' => 'manual',
+        ]);
+        $this->record($coworker, $type, '2026-12-24', '2026-12-24', LeaveRequestStatus::Approved);
+        $dates = $this->dates($type, '2026-12-24', '2026-12-28');
+        $this->actingAs($employee->user)->postJson(route('leave-requests.preview'), $dates)->assertOk();
+
+        $this->actingAs($coworker->user)->post(route('leave-requests.store'), $this->dates($type, '2026-12-28', '2026-12-28'))
+            ->assertRedirect(route('dashboard'));
+        $this->actingAs($employee->user)->postJson(route('leave-requests.store'), $dates)
+            ->assertUnprocessable()->assertJsonValidationErrors('request_rules')
+            ->assertJsonPath('errors.request_rules.0', 'Minimum staffing for Support on 2026-12-28 is 1. This request would leave 0 available.');
+        $this->assertSame(0, $employee->leaveRequests()->count());
+
+        $coworker->leaveRequests()->where('status', LeaveRequestStatus::Pending)->sole()->update(['status' => LeaveRequestStatus::Rejected]);
+        $this->post(route('leave-requests.store'), $dates)->assertRedirect(route('dashboard'));
+    }
+
     public function test_a_warning_allows_submission_and_a_new_block_is_rechecked_when_saving(): void
     {
         [$org, $admin, $employee, $type] = $this->setupOrganization();

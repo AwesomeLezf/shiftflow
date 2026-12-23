@@ -135,6 +135,9 @@ class OrganizationSettingsController
                 ...($catalog === 'locations' ? [
                     'timezone' => ['required', 'timezone'],
                 ] : []),
+                ...($catalog === 'positions' ? [
+                    'minimum_staffing' => ['sometimes', 'required', 'integer', 'between:0,2147483647'],
+                ] : []),
             ]))->save();
         });
 

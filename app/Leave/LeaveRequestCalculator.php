@@ -6,6 +6,7 @@ use App\Enums\LeaveBalanceMode;
 use App\Enums\LeaveRequestStatus;
 use App\Enums\LeaveUnit;
 use App\Leave\Approval\ApprovalRouting;
+use App\Leave\Requests\PositionCoverage;
 use App\Leave\Requests\RequestRuleEvaluator;
 use App\Leave\Requests\WorkingCalendar;
 use App\Models\EmployeeProfile;
@@ -22,7 +23,11 @@ use Illuminate\Validation\ValidationException;
  */
 class LeaveRequestCalculator
 {
-    public function __construct(private ApprovalRouting $routing, private RequestRuleEvaluator $rules) {}
+    public function __construct(
+        private ApprovalRouting $routing,
+        private RequestRuleEvaluator $rules,
+        private PositionCoverage $coverage,
+    ) {}
 
     /** @return array{summary: RequestSummary, type: LeaveType, approval: Plan, reservations: list<array{leave_balance_id: int, amount_hundredths: int}>} */
     public function calculate(
@@ -70,6 +75,7 @@ class LeaveRequestCalculator
 
         $workingDays = array_sum($workingDaysByYear);
         $warnings = $this->rules->warnings($employee, $type, $calendar, $start, $end, $workingDays, $substitute);
+        $this->coverage->ensureAvailable($employee, $calendar, $start, $end);
 
         $pool = $type->balancePool();
         if ($type->balance_mode !== LeaveBalanceMode::Unlimited

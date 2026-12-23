@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
+import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 import AdminBulkDelete from '@/components/administration/AdminBulkDelete.vue';
 import AdminDeleteButton from '@/components/administration/AdminDeleteButton.vue';
@@ -20,6 +21,7 @@ import type { NamedEntry } from '@/types/administration';
 
 type Entry = NamedEntry & {
     timezone?: string;
+    minimum_staffing?: number;
 };
 const props = defineProps<{
     catalog: 'positions' | 'locations' | 'contract-types';
@@ -48,18 +50,22 @@ const showTimezone = computed(() => props.catalog === 'locations');
 const selected = ref<number[]>([]);
 const selectable = computed(() => props.entries.map((item) => item.id));
 const editing = ref<number | null>(null);
+const staffingEnabled = ref(false);
 const selectedEntry = computed(() =>
     props.entries.find((entry) => entry.id === editing.value),
 );
 const form = useForm({
     name: '',
     timezone: props.defaultTimezone,
+    minimum_staffing: 1 as number | string,
 });
 
 function edit(entry?: Entry) {
     editing.value = entry?.id ?? null;
     form.name = entry?.name ?? '';
     form.timezone = entry?.timezone ?? props.defaultTimezone;
+    staffingEnabled.value = Boolean(entry?.minimum_staffing);
+    form.minimum_staffing = entry?.minimum_staffing || 1;
     form.clearErrors();
 }
 
@@ -79,6 +85,11 @@ watch(
 );
 
 function save() {
+    form.transform((data) => ({
+        ...data,
+        minimum_staffing: staffingEnabled.value ? data.minimum_staffing : 0,
+    }));
+
     if (editing.value === null) {
         form.post(store(props.catalog).url, {
             preserveScroll: true,
@@ -144,6 +155,13 @@ function save() {
                             >
                                 {{ entry.timezone }}
                             </p>
+                            <p
+                                v-if="entry.minimum_staffing"
+                                class="text-sm text-muted-foreground"
+                            >
+                                {{ t('Minimum staffing') }} ·
+                                {{ entry.minimum_staffing }}
+                            </p>
                         </div>
                         <div class="flex shrink-0 flex-wrap gap-2">
                             <Button
@@ -208,6 +226,57 @@ function save() {
                             {{ timezone }}
                         </option>
                     </AdminSelect>
+                </AdminField>
+                <div
+                    v-if="catalog === 'positions'"
+                    class="flex items-center justify-between gap-4 rounded-lg border bg-muted/40 p-3"
+                >
+                    <label
+                        for="entry-staffing-enabled"
+                        class="cursor-pointer text-sm font-medium"
+                    >
+                        {{ t('Require minimum staffing') }}
+                    </label>
+                    <SwitchRoot
+                        id="entry-staffing-enabled"
+                        v-model="staffingEnabled"
+                        class="inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-input bg-background transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=checked]:border-primary data-[state=checked]:bg-primary motion-reduce:transition-none"
+                    >
+                        <SwitchThumb
+                            class="size-4 translate-x-0.5 rounded-full bg-muted-foreground shadow-sm transition-transform data-[state=checked]:translate-x-6 data-[state=checked]:bg-primary-foreground motion-reduce:transition-none"
+                        />
+                    </SwitchRoot>
+                </div>
+                <AdminField
+                    v-if="catalog === 'positions' && staffingEnabled"
+                    id="entry-minimum-staffing"
+                    :label="t('Minimum staffing')"
+                    :error="form.errors.minimum_staffing"
+                    v-slot="{ errorId }"
+                >
+                    <Input
+                        id="entry-minimum-staffing"
+                        v-model="form.minimum_staffing"
+                        type="number"
+                        min="1"
+                        max="2147483647"
+                        required
+                        :aria-describedby="
+                            errorId
+                                ? errorId + ' entry-minimum-staffing-help'
+                                : 'entry-minimum-staffing-help'
+                        "
+                    />
+                    <p
+                        id="entry-minimum-staffing-help"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{
+                            t(
+                                'Set how many people in this position must remain available on a working day.',
+                            )
+                        }}
+                    </p>
                 </AdminField>
                 <div class="flex flex-wrap gap-2">
                     <Button type="submit" :disabled="form.processing">{{
