@@ -45,10 +45,11 @@ const steps = computed(() => [
         key: 'locations',
         title: 'Create a location',
         instructions:
-            'Add a location and set its time zone so it is available in employee profiles.',
+            'Add locations when branches use different time zones, leave policies, or approval workflows. Employees without a location use the organization time zone.',
         action: 'Locations',
         href: catalog('locations'),
         done: props.progress.locations,
+        optional: true,
     },
     {
         key: 'holidays',
@@ -85,6 +86,7 @@ const steps = computed(() => [
         action: 'Positions',
         href: catalog('positions'),
         done: props.progress.positions,
+        optional: true,
     },
     {
         key: 'team',
@@ -100,7 +102,7 @@ const steps = computed(() => [
         key: 'people',
         title: 'Add an employee and a team manager',
         instructions:
-            'Create one Employee and one Team manager with different email addresses. Set their position, location, contract type and hire date. Assign them to a team if you created one.',
+            'Create one Employee and one Team manager with different email addresses. Set their contract type and hire date. Assign a position, location, or team if available.',
         action: 'Add employee',
         href: employeeCreate(),
         done: props.progress.people,

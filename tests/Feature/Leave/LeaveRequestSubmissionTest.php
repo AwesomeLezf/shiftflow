@@ -86,6 +86,7 @@ class LeaveRequestSubmissionTest extends TestCase
             $leave = $employee->leaveRequests()->sole();
             $this->assertSame($preview->json('amount_hundredths'), $leave->amount_hundredths);
             $this->assertSame(80, $leave->minutes_per_day);
+            $this->assertSame($organization->timezone, $leave->timezone);
             $this->assertSame(0, $leave->reservations()->count());
         }
     }

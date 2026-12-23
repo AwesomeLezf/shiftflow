@@ -209,6 +209,7 @@ function save() {
                         </AdminSelect>
                     </AdminField>
                     <AdminField
+                        v-if="locations.length"
                         id="location"
                         :label="t('Location')"
                         :error="form.errors.location_id"
@@ -219,7 +220,9 @@ function save() {
                             v-model="form.location_id"
                             :aria-describedby="errorId"
                         >
-                            <option :value="null">{{ t('Unassigned') }}</option>
+                            <option :value="null">
+                                {{ t('No location (organization time zone)') }}
+                            </option>
                             <option
                                 v-for="location in locations"
                                 :key="location.id"

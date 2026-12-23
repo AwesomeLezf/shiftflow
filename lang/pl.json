@@ -725,7 +725,8 @@
     "This organization already has a holiday calendar.": "Ta organizacja ma już firmowy kalendarz świąt.",
     "The first calendar created is used company-wide. Older calendar data is retained.": "Pierwszy utworzony kalendarz obowiązuje w całej firmie. Dane pozostałych kalendarzy są zachowane.",
     "Create the company holiday calendar. Enable recurring Polish public holidays, import an XML file, or add days off manually.": "Utwórz firmowy kalendarz świąt. Włącz cykliczne polskie święta, zaimportuj plik XML lub dodaj dni wolne ręcznie.",
-    "Add a location and set its time zone so it is available in employee profiles.": "Dodaj lokalizację i ustaw jej strefę czasową, aby można było wybrać ją w profilach pracowników.",
+    "Add locations when branches use different time zones, leave policies, or approval workflows. Employees without a location use the organization time zone.": "Dodaj lokalizacje, jeśli oddziały mają różne strefy czasowe, polityki urlopowe lub ścieżki akceptacji. Pracownicy bez lokalizacji korzystają ze strefy czasowej organizacji.",
+    "No location (organization time zone)": "Bez lokalizacji (strefa organizacji)",
     "Holiday name": "Nazwa",
-    "Create one Employee and one Team manager with different email addresses. Set their position, location, contract type and hire date. Assign them to a team if you created one.": "Utwórz konto pracownika i konto menedżera zespołu z różnymi adresami e-mail. Ustaw stanowisko, lokalizację, typ umowy i datę zatrudnienia. Przypisz osoby do zespołu, jeśli został utworzony."
+    "Create one Employee and one Team manager with different email addresses. Set their contract type and hire date. Assign a position, location, or team if available.": "Utwórz konto pracownika i konto menedżera zespołu z różnymi adresami e-mail. Ustaw typ umowy i datę zatrudnienia. Przypisz stanowisko, lokalizację lub zespół, jeśli są dostępne."
 }

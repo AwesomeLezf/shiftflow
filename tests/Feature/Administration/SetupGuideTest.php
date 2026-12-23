@@ -14,7 +14,7 @@ class SetupGuideTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_required_setup_can_be_completed_without_creating_a_team_or_a_request(): void
+    public function test_required_setup_can_be_completed_without_a_location_team_or_request(): void
     {
         $organization = Organization::query()->create(['name' => 'Studio', 'slug' => 'studio', 'timezone' => 'UTC']);
         $admin = $this->profile($organization, EmployeeRole::Administrator);
@@ -31,7 +31,8 @@ class SetupGuideTest extends TestCase
             ->where('progress.leaveType', false)->missing('progress.balances'));
         $this->post($finish)->assertForbidden();
 
-        $organization->locations()->create(['name' => 'Warsaw', 'timezone' => 'Europe/Warsaw']);
+        $this->get(route('administration.employees.create'))
+            ->assertInertia(fn (Assert $page) => $page->has('locations', 0));
         $organization->holidayCalendars()->create(['name' => 'Office holidays'])->holidays()->create([
             'date' => '2027-01-01', 'name' => 'New Year', 'source' => 'manual',
         ]);
@@ -56,7 +57,7 @@ class SetupGuideTest extends TestCase
 
         $pool->update(['approver_profile_id' => $manager->id]);
         $this->get($url)->assertInertia(fn (Assert $page) => $page
-            ->where('canFinish', true)->where('progress.approvals', true));
+            ->where('canFinish', true)->where('progress.approvals', true)->where('progress.locations', false));
         $this->post($finish)->assertRedirect(route('administration.employees.index'));
         $this->get($url)->assertRedirect(route('administration.employees.index'));
         $this->get(route('administration.employees.index'))
