@@ -5,8 +5,11 @@ namespace App\Models;
 use App\Enums\LeaveBalanceMode;
 use App\Enums\LeaveUnit;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -15,13 +18,34 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property LeaveUnit $unit
  * @property LeaveBalanceMode $balance_mode
  */
-#[Fillable(['name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'approver_profile_id', 'show_name_in_team_calendar', 'request_rules', 'request_reason_mode', 'share_request_reason', 'allow_request_attachments'])]
+#[Fillable(['name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'approver_profile_id', 'show_name_in_team_calendar', 'request_rules', 'request_reason_mode', 'share_request_reason', 'allow_request_attachments', 'availability'])]
 class LeaveType extends Model
 {
     /** @return BelongsTo<LeaveType, $this> */
     public function balanceSource(): BelongsTo
     {
         return $this->belongsTo(self::class, 'balance_source_id');
+    }
+
+    /** @return HasMany<LeaveType, $this> */
+    public function sharedTypes(): HasMany
+    {
+        return $this->hasMany(self::class, 'balance_source_id')->where('balance_mode', LeaveBalanceMode::Shared);
+    }
+
+    /** @return BelongsToMany<ContractType, $this> */
+    public function eligibleContractTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(ContractType::class);
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function availableForContract(Builder $query, ?int $contractTypeId): void
+    {
+        $query->where(fn (Builder $availability) => $availability->where('availability', 'everyone')
+            ->when($contractTypeId !== null, fn (Builder $query) => $query
+                ->orWhereHas('eligibleContractTypes', fn (Builder $contracts) => $contracts->whereKey($contractTypeId))));
     }
 
     /** @return BelongsTo<EmployeeProfile, $this> */

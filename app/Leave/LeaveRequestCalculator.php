@@ -34,10 +34,11 @@ class LeaveRequestCalculator
         ?EmployeeProfile $substitute = null,
     ): array {
         $organization = $employee->organization;
-        $type = $organization->leaveTypes()->with(['balanceSource', 'approver.user'])->find($typeId);
+        $type = $organization->leaveTypes()->availableForContract($employee->contract_type_id)
+            ->with(['balanceSource', 'approver.user'])->find($typeId);
 
         if ($type === null) {
-            throw ValidationException::withMessages(['leave_type_id' => __('Choose a leave type from your organization.')]);
+            throw ValidationException::withMessages(['leave_type_id' => __('Choose a leave type available to you.')]);
         }
 
         $approval = $this->routing->plan($employee, $type);

@@ -19,6 +19,56 @@ class LeaveRequestSubmissionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_contract_eligibility_limits_the_request_form_preview_and_submission(): void
+    {
+        $this->travelTo(Date::parse('2026-12-17T12:00:00Z'));
+        $organization = $this->organization();
+        $admin = $this->employee($organization, EmployeeRole::Administrator);
+        $eligible = $this->employee($organization);
+        $other = $this->employee($organization);
+        $contract = $organization->contractTypes()->create(['name' => 'Eligible contract']);
+        $otherContract = $organization->contractTypes()->create(['name' => 'Other contract']);
+        $foreign = $this->organization('outside')->contractTypes()->create(['name' => 'Foreign contract']);
+        $eligible->update(['contract_type_id' => $contract->id]);
+        $other->update(['contract_type_id' => $otherContract->id]);
+        $public = $this->leaveType($organization, $admin, 'All staff', mode: 'unlimited');
+
+        $store = route('administration.leave-types.store');
+        $settings = ['name' => 'Restricted leave', 'unit' => 'days', 'balance_mode' => 'unlimited', 'availability' => 'contract_types'];
+        $this->actingAs($admin->user)->withoutVite()->postJson($store, $settings)
+            ->assertUnprocessable()->assertJsonValidationErrors('contract_type_ids');
+        $this->postJson($store, [...$settings, 'contract_type_ids' => [$foreign->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('contract_type_ids.0');
+        $this->post($store, [...$settings, 'contract_type_ids' => [$contract->id]])->assertSessionHasNoErrors()->assertRedirect();
+        $restricted = $organization->leaveTypes()->where('name', 'Restricted leave')->sole();
+        $restricted->update(['approver_profile_id' => $admin->id]);
+
+        $this->get(route('administration.leave-types.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('leaveTypes.1.eligible_contract_types.0.id', $contract->id));
+        $delete = route('administration.catalog.destroy', ['catalog' => 'contract-types', 'entry' => $contract->id]);
+        $this->deleteJson($delete)->assertUnprocessable()->assertJsonValidationErrors('deletion');
+
+        $data = $this->dates($restricted, '2026-12-21', '2026-12-21');
+        foreach ([$admin, $other] as $profile) {
+            $this->actingAs($profile->user)->get(route('leave-requests.create'))
+                ->assertInertia(fn (Assert $page) => $page->has('leaveTypes', 1)->where('leaveTypes.0.id', $public->id));
+            $this->postJson(route('leave-requests.preview'), $data)->assertUnprocessable()->assertJsonValidationErrors('leave_type_id');
+            $this->postJson(route('leave-requests.store'), $data)->assertUnprocessable()->assertJsonValidationErrors('leave_type_id');
+        }
+
+        $this->actingAs($eligible->user)->get(route('leave-requests.create'))
+            ->assertInertia(fn (Assert $page) => $page->has('leaveTypes', 2)->where('leaveTypes.1.id', $restricted->id));
+        $this->postJson(route('leave-requests.preview'), $data)->assertOk();
+        $this->post(route('leave-requests.store'), $data)->assertRedirect(route('dashboard'));
+        $this->assertDatabaseCount('leave_requests', 1);
+
+        $this->actingAs($admin->user)->patch(route('administration.leave-types.update', $restricted), [
+            ...$settings, 'availability' => 'everyone',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertFalse($restricted->eligibleContractTypes()->exists());
+        $this->actingAs($other->user)->postJson(route('leave-requests.preview'), $data)->assertOk();
+    }
+
     public function test_preview_and_submission_share_the_workday_calculation_and_reserve_each_year(): void
     {
         $this->travelTo(Date::parse('2026-12-17T12:00:00+00:00'));

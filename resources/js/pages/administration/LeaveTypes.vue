@@ -20,10 +20,14 @@ import {
     store,
     update,
 } from '@/routes/administration/leave-types';
+import type { NamedEntry } from '@/types/administration';
 import { balanceLabels, unitLabels } from '@/types/leave';
 import type { BalanceMode, LeaveType, LeaveUnit } from '@/types/leave';
 
-const props = defineProps<{ leaveTypes: LeaveType[] }>();
+const props = defineProps<{
+    leaveTypes: LeaveType[];
+    contractTypes: NamedEntry[];
+}>();
 const { t } = useLocale();
 const { formatAmount } = useLeaveFormat();
 const selected = ref<number[]>([]);
@@ -40,6 +44,8 @@ const form = useForm<{
     balance_source_id: number | null;
     annual_amount: string;
     prorate_first_year: boolean;
+    availability: LeaveType['availability'];
+    contract_type_ids: number[];
     show_name_in_team_calendar: boolean;
 }>({
     name: '',
@@ -49,6 +55,8 @@ const form = useForm<{
     balance_source_id: null,
     annual_amount: '',
     prorate_first_year: true,
+    availability: 'everyone',
+    contract_type_ids: [],
     show_name_in_team_calendar: false,
 });
 const sources = computed(() =>
@@ -58,6 +66,13 @@ const sources = computed(() =>
             type.balance_mode === 'own' &&
             type.unit === form.unit,
     ),
+);
+const contractError = computed(
+    () =>
+        form.errors.contract_type_ids ??
+        Object.entries(form.errors).find(([key]) =>
+            key.startsWith('contract_type_ids.'),
+        )?.[1],
 );
 
 watch(sources, (options) => {
@@ -78,6 +93,9 @@ function edit(type?: LeaveType) {
             ? ''
             : String(type.annual_allowance_hundredths / 100);
     form.prorate_first_year = type?.prorate_first_year ?? true;
+    form.availability = type?.availability ?? 'everyone';
+    form.contract_type_ids =
+        type?.eligible_contract_types.map(({ id }) => id) ?? [];
     form.show_name_in_team_calendar = type?.show_name_in_team_calendar ?? false;
     form.clearErrors();
 }
@@ -168,6 +186,19 @@ function save() {
                                         formatAmount(
                                             type.annual_allowance_hundredths,
                                         )
+                                    }}
+                                </span>
+                                <span
+                                    v-if="
+                                        type.availability === 'contract_types'
+                                    "
+                                    class="text-sm text-muted-foreground"
+                                >
+                                    {{ t('Available to') }} ·
+                                    {{
+                                        type.eligible_contract_types
+                                            .map(({ name }) => name)
+                                            .join(', ')
                                     }}
                                 </span>
                             </div>
@@ -277,6 +308,67 @@ function save() {
                     </AdminField>
                 </div>
                 <AdminField
+                    id="leave-availability"
+                    :label="t('Available to')"
+                    :error="form.errors.availability"
+                    v-slot="{ errorId }"
+                >
+                    <AdminSelect
+                        id="leave-availability"
+                        v-model="form.availability"
+                        :aria-describedby="errorId"
+                    >
+                        <option value="everyone">
+                            {{ t('All employees') }}
+                        </option>
+                        <option
+                            value="contract_types"
+                            :disabled="!contractTypes.length"
+                        >
+                            {{ t('Selected contract types') }}
+                        </option>
+                    </AdminSelect>
+                    <p
+                        v-if="!contractTypes.length"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{
+                            t(
+                                'Add a contract type to limit access to this leave type.',
+                            )
+                        }}
+                    </p>
+                </AdminField>
+                <fieldset
+                    v-if="form.availability === 'contract_types'"
+                    class="grid gap-2"
+                >
+                    <legend class="mb-2 text-sm font-medium">
+                        {{ t('Contract types') }}
+                    </legend>
+                    <label
+                        v-for="contract in contractTypes"
+                        :key="contract.id"
+                        class="flex items-center gap-2 text-sm"
+                    >
+                        <input
+                            v-model="form.contract_type_ids"
+                            type="checkbox"
+                            :value="contract.id"
+                            :aria-describedby="
+                                contractError
+                                    ? 'leave-contract-error'
+                                    : undefined
+                            "
+                        />
+                        {{ contract.name }}
+                    </label>
+                    <InputError
+                        id="leave-contract-error"
+                        :message="contractError"
+                    />
+                </fieldset>
+                <AdminField
                     v-if="form.balance_mode === 'own'"
                     id="leave-annual-amount"
                     :label="t('Default annual allowance')"
@@ -300,7 +392,7 @@ function save() {
                     >
                         {{
                             t(
-                                'Each active employee receives their own allowance.',
+                                'Each eligible employee receives their own allowance.',
                             )
                         }}
                         <Link
@@ -389,6 +481,8 @@ function save() {
                         type="submit"
                         :disabled="
                             form.processing ||
+                            (form.availability === 'contract_types' &&
+                                form.contract_type_ids.length === 0) ||
                             (form.balance_mode === 'shared' &&
                                 form.balance_source_id === null)
                         "

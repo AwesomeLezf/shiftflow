@@ -18,6 +18,8 @@ export type LeaveType = NamedEntry & {
     balance_source: NamedEntry | null;
     annual_allowance_hundredths: number | null;
     prorate_first_year: boolean;
+    availability: 'everyone' | 'contract_types';
+    eligible_contract_types: NamedEntry[];
     show_name_in_team_calendar: boolean;
 };
 export type LeaveEmployee = {

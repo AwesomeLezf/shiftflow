@@ -188,7 +188,7 @@ class EmployeeController
                 $profile->teams()->newPivotQuery()->update(['is_manager' => false]);
             }
 
-            if ($active && ($profile->wasRecentlyCreated || $profile->wasChanged(['hired_on', 'is_active']))) {
+            if ($active && ($profile->wasRecentlyCreated || $profile->wasChanged(['hired_on', 'is_active', 'contract_type_id']))) {
                 $today = Date::today($organization->timezone)->toDateString();
                 $this->accruals->postDefaultsForEmployee($organization, $profile, CarbonImmutable::parse($today, 'UTC'));
             }

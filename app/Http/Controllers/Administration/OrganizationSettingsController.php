@@ -96,6 +96,13 @@ class OrganizationSettingsController
             };
 
             foreach ($entries as $entry) {
+                if ($catalog === 'contract-types' && $organization->leaveTypes()
+                    ->whereHas('eligibleContractTypes', fn ($query) => $query->whereKey($entry->id))->exists()) {
+                    throw ValidationException::withMessages([
+                        'deletion' => __('The contract type “:name” controls access to a leave type.', ['name' => $entry->getAttribute('name')]),
+                    ]);
+                }
+
                 if ($organization->employeeProfiles()->where($column, $entry->id)->exists()
                     || ($catalog !== 'positions' && LeavePolicyVersion::query()->where($column, $entry->id)->exists())
                     || ($catalog === 'locations' && LeaveApprovalWorkflow::query()->where('location_id', $entry->id)->exists())) {

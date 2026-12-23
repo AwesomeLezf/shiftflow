@@ -20,6 +20,26 @@ class LeaveBalanceAccountingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_a_restricted_pool_grants_an_allowance_to_eligible_employees_and_shared_types(): void
+    {
+        $this->travelTo(Date::parse('2026-10-12T12:00:00Z'));
+        [$organization, $admin, $employee, $pool] = $this->setupBalance();
+        $contract = $organization->contractTypes()->create(['name' => 'Eligible contract']);
+        $employee->update(['contract_type_id' => $contract->id]);
+        $this->actingAs($admin->user)->patch(route('administration.leave-types.update', $pool), [
+            'name' => $pool->name, 'unit' => 'days', 'balance_mode' => 'own', 'annual_amount' => '26',
+            'availability' => 'contract_types', 'contract_type_ids' => [$contract->id],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame([$employee->id], $pool->balances()->pluck('employee_profile_id')->all());
+
+        $this->post(route('administration.leave-types.store'), [
+            'name' => 'Shared leave', 'unit' => 'days', 'balance_mode' => 'shared',
+            'balance_source_id' => $pool->id, 'availability' => 'everyone',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(2600, $pool->balances()->where('employee_profile_id', $admin->id)->withAvailability()->sole()->availableHundredths());
+        $this->assertSame(2, $pool->balances()->count());
+    }
+
     public function test_a_type_can_grant_the_full_allowance_from_a_midyear_hire_date(): void
     {
         $this->travelTo(Date::parse('2026-10-12T12:00:00Z'));

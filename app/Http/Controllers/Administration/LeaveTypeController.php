@@ -30,10 +30,11 @@ class LeaveTypeController
         $organization = $request->user()->employeeProfile->organization;
 
         return Inertia::render('administration/LeaveTypes', [
+            'contractTypes' => $organization->contractTypes()->orderBy('name')->get(['id', 'name']),
             'leaveTypes' => $organization->leaveTypes()
-                ->with('balanceSource:id,name', 'defaultPolicy.latestVersion')
+                ->with('balanceSource:id,name', 'defaultPolicy.latestVersion', 'eligibleContractTypes:id,name')
                 ->orderBy('name')
-                ->get(['id', 'name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'show_name_in_team_calendar'])
+                ->get(['id', 'name', 'description', 'unit', 'balance_mode', 'balance_source_id', 'show_name_in_team_calendar', 'availability'])
                 ->map(fn (LeaveType $type) => [
                     ...$type->makeHidden('defaultPolicy')->toArray(),
                     'annual_allowance_hundredths' => $type->defaultPolicy?->latestVersion?->annual_hundredths,
@@ -111,8 +112,13 @@ class LeaveTypeController
                 'balance_source_id' => ['exclude_unless:balance_mode,shared', 'required', 'integer'],
                 'annual_amount' => ['exclude_unless:balance_mode,own', 'nullable', LeaveAmount::RULE],
                 'prorate_first_year' => ['exclude_unless:balance_mode,own', 'sometimes', 'required', 'boolean'],
+                'availability' => ['sometimes', 'required', Rule::in(['everyone', 'contract_types'])],
+                'contract_type_ids' => ['exclude_unless:availability,contract_types', 'required', 'array', 'list', 'min:1'],
+                'contract_type_ids.*' => ['required', 'integer', 'distinct', Rule::exists('contract_types', 'id')->where('organization_id', $organization->id)],
             ], [
                 'annual_amount.regex' => __('Enter a non-negative amount with up to six whole digits and two decimal places.'),
+                'contract_type_ids.required' => __('Choose at least one contract type.'),
+                'contract_type_ids.min' => __('Choose at least one contract type.'),
             ]);
 
             $mode = LeaveBalanceMode::from($data['balance_mode']);
@@ -149,10 +155,25 @@ class LeaveTypeController
 
             $amount = $data['annual_amount'] ?? null;
             $prorate = isset($data['prorate_first_year']) ? (bool) $data['prorate_first_year'] : null;
-            unset($data['annual_amount'], $data['prorate_first_year']);
+            $contractIds = $data['contract_type_ids'] ?? [];
+            unset($data['annual_amount'], $data['prorate_first_year'], $data['contract_type_ids']);
             $type->fill([...$data, 'balance_source_id' => $sourceId])->save();
+            $eligibilityChanged = $type->wasRecentlyCreated || $type->wasChanged(['availability', 'balance_source_id']);
+            if (isset($data['availability'])) {
+                $changes = $type->eligibleContractTypes()->sync($contractIds);
+                $eligibilityChanged = $eligibilityChanged || $changes['attached'] !== [] || $changes['detached'] !== [];
+            }
+
+            $date = Date::today($organization->timezone)->toDateString();
+            $allowanceChanged = false;
             if ($amount !== null) {
-                $this->saveDefaultAllowance($organization, $type, LeaveAmount::hundredths((string) $amount), $prorate);
+                $allowanceChanged = $this->saveDefaultAllowance($organization, $type, $date, LeaveAmount::hundredths((string) $amount), $prorate);
+            }
+            if ($allowanceChanged || $eligibilityChanged) {
+                $pool = $type->balancePool();
+                if ($pool !== null && $pool->defaultPolicy()->exists()) {
+                    $this->accruals->run($organization, CarbonImmutable::parse($date, 'UTC'), poolId: $pool->id);
+                }
             }
         });
 
@@ -161,13 +182,13 @@ class LeaveTypeController
         return to_route('administration.leave-types.index');
     }
 
-    private function saveDefaultAllowance(Organization $organization, LeaveType $type, int $amount, ?bool $prorate): void
+    private function saveDefaultAllowance(Organization $organization, LeaveType $type, string $date, int $amount, ?bool $prorate): bool
     {
         $policy = $type->defaultPolicy()->first();
         $latest = $policy?->latestVersion;
         $prorate ??= $latest->prorate_first_year ?? true;
         if ($latest?->annual_hundredths === $amount && $latest->prorate_first_year === $prorate) {
-            return;
+            return false;
         }
 
         if ($policy === null) {
@@ -180,12 +201,12 @@ class LeaveTypeController
             $policy->forceFill(['is_default' => true])->save();
         }
 
-        $date = Date::today($organization->timezone)->toDateString();
         $policy->versions()->updateOrCreate(['effective_from' => $date], [
             'annual_hundredths' => $amount,
             'frequency' => LeaveAccrualFrequency::Annual,
             'prorate_first_year' => $prorate,
         ]);
-        $this->accruals->run($organization, CarbonImmutable::parse($date, 'UTC'), poolId: $type->id);
+
+        return true;
     }
 }

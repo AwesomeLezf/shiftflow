@@ -12,6 +12,7 @@ use App\Models\LeavePolicyVersion;
 use App\Models\LeaveType;
 use App\Models\Organization;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -49,8 +50,16 @@ class PostLeaveAccruals
                     $posted += DB::transaction(function () use ($organization, $employee, $poolId, $through): int {
                         $locked = Organization::query()->lockForUpdate()->findOrFail($organization->id);
                         $profile = $locked->employeeProfiles()->with('teams')->find($employee->id);
-                        $pool = $locked->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own)->whereKey($poolId)->first();
-                        if ($profile?->is_active !== true || $pool === null) {
+                        if ($profile?->is_active !== true) {
+                            return 0;
+                        }
+
+                        $pool = $locked->leaveTypes()->where('balance_mode', LeaveBalanceMode::Own)->whereKey($poolId)
+                            ->where(fn (Builder $query) => $query->availableForContract($profile->contract_type_id)
+                                ->orWhereHas('sharedTypes', fn (Builder $shared) => $shared
+                                    ->where('organization_id', $locked->id)->availableForContract($profile->contract_type_id)))
+                            ->first();
+                        if ($pool === null) {
                             return 0;
                         }
 

@@ -96,7 +96,8 @@ class LeaveRequestController extends Controller
         abort_unless($profile?->is_active === true, 403);
 
         return Inertia::render('leave/NewRequest', [
-            'leaveTypes' => $profile->organization->leaveTypes()->orderBy('name')->get(['id', 'name', 'description', 'unit', 'request_reason_mode', 'allow_request_attachments']),
+            'leaveTypes' => $profile->organization->leaveTypes()->availableForContract($profile->contract_type_id)
+                ->orderBy('name')->get(['id', 'name', 'description', 'unit', 'request_reason_mode', 'allow_request_attachments']),
             'minutesPerWorkday' => $profile->organization->minutes_per_workday,
             'substitutes' => $profile->substituteCandidates()->with('user:id,name')->get(['id', 'user_id'])
                 ->sortBy('user.name')->values()->map(fn (EmployeeProfile $candidate) => [
